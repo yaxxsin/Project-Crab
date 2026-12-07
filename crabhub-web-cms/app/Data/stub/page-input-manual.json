@@ -1,0 +1,12 @@
+{
+  "manualEntries": [
+    { "id": "m8", "type": "bobot", "apt": "AP-0008", "summary": "Bobot 129 g", "by": "Rudi Hartono", "time": "Hari ini 07.05", "source": "mobile" },
+    { "id": "m7", "type": "air", "rack": "C", "summary": "Suhu 29,5 °C · Salinitas 22 ppt · DO 3,6 mg/L · pH 7,8", "by": "Andi Pratama", "time": "Hari ini 06.40", "source": "mobile" },
+    { "id": "m6", "type": "tebar", "apt": "AP-0120", "summary": "Tebar bibit 68 g · Rp 4.500", "by": "Hendra Wijaya", "time": "Kemarin 16.20", "source": "web" },
+    { "id": "m5", "type": "mortalitas", "apt": "AP-0214", "summary": "Mati · Molting gagal", "by": "Andi Pratama", "time": "Kemarin 07.15", "source": "mobile" },
+    { "id": "m4", "type": "air", "rack": "A", "summary": "Suhu 28,0 °C · Salinitas 20 ppt · DO 5,2 mg/L · pH 7,9", "by": "Rudi Hartono", "time": "Sen 06.30", "source": "mobile" },
+    { "id": "m3", "type": "bobot", "apt": "AP-0003", "summary": "Bobot 104 g", "by": "Hendra Wijaya", "time": "Sen 10.10", "source": "web" },
+    { "id": "m2", "type": "tebar", "apt": "AP-0278", "summary": "Tebar bibit 55 g · Rp 4.000", "by": "Dewi Lestari", "time": "Min 15.45", "source": "mobile" },
+    { "id": "m1", "type": "mortalitas", "apt": "AP-0151", "summary": "Mati · Kualitas air", "by": "Hendra Wijaya", "time": "Sab 09.00", "source": "web" }
+  ]
+}

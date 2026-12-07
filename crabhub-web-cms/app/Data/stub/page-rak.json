@@ -1,0 +1,9 @@
+{
+  "racks": [
+    { "code": "A", "isQuarantine": false, "capacity": 90, "note": "Sisi utara, dekat tandon air laut.", "createdAt": "2026-01-02" },
+    { "code": "B", "isQuarantine": false, "capacity": 90, "note": "", "createdAt": "2026-01-02" },
+    { "code": "C", "isQuarantine": false, "capacity": 90, "note": "Dua box retak, tunggu penggantian.", "createdAt": "2026-01-02" },
+    { "code": "D", "isQuarantine": false, "capacity": 90, "note": "Baru terisi 54 box.", "createdAt": "2026-01-02" },
+    { "code": "Karantina", "isQuarantine": true, "capacity": 90, "note": "Terpisah dari rak produksi; tidak dipakai untuk tebar.", "createdAt": "2026-01-02" }
+  ]
+}

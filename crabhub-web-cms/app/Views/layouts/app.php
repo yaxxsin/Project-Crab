@@ -1,7 +1,16 @@
 <?php
-/** Shell dashboard owner/manager: sidebar + topbar + #view. Data: $page, $title. */
+/** Shell dashboard owner/manager: sidebar + topbar + #view. Data: $page, $title, $menu (menu induk bila sub-halaman). */
 $user = session('user');
-$menu = [
+$menu ??= $page;
+// Sub-halaman per menu induk (PRD §5.3); halaman pertama = halaman menu itu sendiri.
+$subpages = [
+    'budidaya' => ['budidaya' => 'Batch & apartemen', 'budidaya/rak' => 'Rak & box'],
+    'pakan'    => ['pakan' => 'Stok & pembelian', 'pakan/penyesuaian' => 'Penyesuaian stok'],
+    'catatan'  => ['catatan' => 'Tinjau & bukti', 'catatan/input-manual' => 'Input manual'],
+    'profil'   => ['profil' => 'Tambak & pekerja', 'profil/peran' => 'Peran & akses'],
+];
+$here = uri_string();
+$nav = [
     'beranda'  => ['Beranda', 'i-home'],
     'budidaya' => ['Budidaya', 'i-grid'],
     'pakan'    => ['Pakan', 'i-feed'],
@@ -24,8 +33,8 @@ $menu = [
     <aside id="sidebar" aria-label="Navigasi utama">
       <?= view('partials/brand') ?>
       <nav>
-        <?php foreach ($menu as $slug => [$label, $icon]): ?>
-        <a href="<?= site_url($slug) ?>" data-page="<?= $slug ?>" aria-label="<?= $label ?>"<?= $slug === $page ? ' aria-current="page"' : '' ?>><svg class="icon"><use href="#<?= $icon ?>"/></svg><span><?= $label ?></span><?php if ($slug === 'catatan'): ?><em class="nav-badge" id="catatanBadge" hidden></em><?php endif ?></a>
+        <?php foreach ($nav as $slug => [$label, $icon]): ?>
+        <a href="<?= site_url($slug) ?>" data-page="<?= $slug ?>" aria-label="<?= $label ?>"<?= $slug === $menu ? ' aria-current="page"' : '' ?>><svg class="icon"><use href="#<?= $icon ?>"/></svg><span><?= $label ?></span><?php if ($slug === 'catatan'): ?><em class="nav-badge" id="catatanBadge" hidden></em><?php endif ?></a>
         <?php endforeach ?>
       </nav>
       <div class="side-foot">
@@ -50,6 +59,11 @@ $menu = [
           <button class="icon-btn" id="notifBtn" aria-label="Buka notifikasi"><svg class="icon"><use href="#i-bell"/></svg><span class="badge-dot"></span></button>
         </div>
       </header>
+      <?php if (isset($subpages[$menu])): ?>
+      <nav class="tabs subnav" aria-label="Sub-menu <?= esc($nav[$menu][0]) ?>">
+        <?php foreach ($subpages[$menu] as $uri => $label): ?><a class="tab" href="<?= site_url($uri) ?>"<?= $uri === $here ? ' aria-current="page"' : '' ?>><?= esc($label) ?></a><?php endforeach ?>
+      </nav>
+      <?php endif ?>
       <main id="view" tabindex="-1" data-page="<?= $page ?>"><?= $this->renderSection('content') ?></main>
     </div>
   </div>
@@ -72,7 +86,7 @@ $menu = [
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script>window.CH = { baseUrl: <?= json_encode(rtrim(base_url(), '/')) ?>, user: <?= json_encode(['role' => $user['role']]) ?>, pages: {}, ui: {} };</script>
+  <script>window.CH = { baseUrl: <?= json_encode(rtrim(base_url(), '/')) ?>, user: <?= json_encode(['role' => $user['role'], 'name' => $user['name']]) ?>, pages: {}, ui: {} };</script>
   <script src="<?= asset('assets/vendor/jquery/jquery.min.js') ?>"></script>
   <script src="<?= asset('assets/vendor/datatables/datatables.min.js') ?>"></script>
   <script src="<?= asset('assets/crab/js/core.js') ?>"></script>

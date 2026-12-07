@@ -21,9 +21,14 @@
     const b = CH.data.batches.find((x) => x.status === 'berjalan');
     if (b) b.apartments = apts().length;
   };
+  // Nomor box tidak pernah dipakai ulang (label QR box terhapus mungkin sudah tercetak).
+  // Mengembalikan nomor tertinggi yang pernah ada sekaligus mencatatnya; panggil sebelum menghapus box.
+  // shortcut: hanya diingat di memori halaman; backend memakai sequence/last_no per batch.
+  let issuedMax = 0;
+  CH.highestBoxNo = () => (issuedMax = Math.max(issuedMax, ...apts().map((a) => codeNo(a.code))));
+
   CH.addBoxes = (n) => {
-    // Nomor tidak dipakai ulang: label QR box terhapus mungkin sudah tercetak.
-    let nextNo = Math.max(0, ...apts().map((a) => codeNo(a.code)));
+    let nextNo = CH.highestBoxNo();
     let production = apts().filter((a) => a.rack !== QUARANTINE).length;
     const needQuarantine = quarantineTarget(apts().length + n) - inQuarantine().length;
     const added = Array.from({ length: n }, (_, k) => emptyBox('AP-' + String(++nextNo).padStart(4, '0'), k < needQuarantine ? QUARANTINE : rackOf(production++)));
@@ -37,6 +42,7 @@
     const i = list.findIndex((a) => a.code === code && a.status === 'kosong');
     if (i < 0 || list.length <= 1) return 'Box tidak bisa dihapus: batch minimal berisi 1 box';
     if (list[i].rack === QUARANTINE && inQuarantine().length - 1 < quarantineTarget(list.length - 1)) return 'Box tidak bisa dihapus: karantina minimal 10% dari total box';
+    CH.highestBoxNo();
     list.splice(i, 1);
     syncBatchCount();
     return '';

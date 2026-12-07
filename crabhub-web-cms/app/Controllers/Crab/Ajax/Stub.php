@@ -18,6 +18,11 @@ class Stub extends BaseController
         'analitik' => ['batches', 'apartments', 'costs'],
         'catatan'  => ['batches', 'conflicts', 'photos', 'activity'],
         'profil'   => ['farm', 'workers', 'apartments'], // apartments: daftar rak untuk penugasan pekerja
+        // Fase 3: data tambahan tiap sub-halaman ada di app/Data/stub/page-<halaman>.json
+        'rak'          => ['batches', 'apartments', 'workers', 'racks'],
+        'penyesuaian'  => ['batches', 'feedStock', 'stockAdjustments'],
+        'input-manual' => ['batches', 'apartments', 'manualEntries'],
+        'peran'        => ['workers', 'responsibilities', 'menus'],
     ];
 
     /** Topbar: pilihan batch + notifikasi; sidebar: jumlah entri sinkron yang perlu ditinjau. */
@@ -51,6 +56,11 @@ class Stub extends BaseController
 
     private function data(): array
     {
-        return json_decode(file_get_contents(APPPATH . 'Data/stub/data.json'), true);
+        $data = json_decode(file_get_contents(APPPATH . 'Data/stub/data.json'), true);
+        foreach (glob(APPPATH . 'Data/stub/page-*.json') as $file) {
+            $data += json_decode(file_get_contents($file), true);
+        }
+
+        return $data;
     }
 }

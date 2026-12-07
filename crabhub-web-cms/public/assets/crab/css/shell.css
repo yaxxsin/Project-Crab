@@ -68,3 +68,9 @@
   #view { padding: 20px; }
   #topbar { padding: 14px 20px; }
 }
+
+/* Sub-halaman menu (Fase 3): baris tab berupa tautan di atas #view */
+.subnav { margin: 16px 28px 0; flex-shrink: 0; }
+.subnav .tab { text-decoration: none; }
+.tab[aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-card); }
+@media (max-width: 1100px) { .subnav { margin: 12px 20px 0; } }

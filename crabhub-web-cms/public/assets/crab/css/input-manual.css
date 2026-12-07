@@ -1,0 +1,5 @@
+/* Catatan › Input manual. .tab-panel & .form-grid ada di budidaya.css/profil.css yang tidak dimuat di halaman ini. */
+.input-manual .tab-panel[hidden] { display: none; }
+.input-manual .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-bottom: 14px; }
+.input-manual [data-warn]:empty { display: none; }
+@media (max-width: 1099px) { .input-manual .form-grid { grid-template-columns: 1fr; } }

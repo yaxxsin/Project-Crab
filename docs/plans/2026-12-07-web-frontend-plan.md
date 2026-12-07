@@ -71,6 +71,13 @@ Fungsi validasi mockup (`validateBatchForm`, `validateThresholds`, `resolveConfl
 
 Sebaiknya 3.1–3.2 dirancang dulu di `design/desktop/` (mockup statis) agar disetujui sebelum di-port.
 
+**Realisasi (07-12-2026):** langsung dibangun di CI4 dengan gaya mockup (tanpa mockup statis terpisah), sebagai sub-halaman
+dengan baris tab di bawah topbar: `/budidaya/rak`, `/pakan/penyesuaian`, `/catatan/input-manual`, `/profil/peran`.
+Data contoh tambahan di `app/Data/stub/page-<halaman>.json`. Validator murni: `validateManualEntry`, `validateAdjustment`,
+`validateRack`, `validateGenerateBoxes`, `validateRoleRights` (spesifikasi validasi server di tahap backend).
+Catatan untuk backend: `CH.racks()` dan logika karantina di `data.js`/`beranda.js` masih menganggap hanya rak bernama
+`Karantina` sebagai karantina dan hanya rak yang punya box; tahap backend sebaiknya memakai `crab_racks.is_quarantine`.
+
 ## Fase 4 — Peran & verifikasi
 
 1. **Peran**: manager tidak melihat Analitik keuangan & Kelola akun (PRD §3). Tahap frontend: sidebar disaring dari array peran stub; tahap backend: `MenuAccessFilter`.

@@ -18,6 +18,14 @@ final class WebAuthTest extends CIUnitTestCase
     private const PASSWORD = 'crabhub-demo';
     private const PAGES    = ['beranda', 'budidaya', 'pakan', 'analitik', 'catatan', 'profil'];
 
+    /** Sub-halaman Fase 3: URL => id halaman (data-page). */
+    private const SUBPAGES = [
+        'budidaya/rak'         => 'rak',
+        'pakan/penyesuaian'    => 'penyesuaian',
+        'catatan/input-manual' => 'input-manual',
+        'profil/peran'         => 'peran',
+    ];
+
     private function owner(): array
     {
         return ['email' => 'hendra@muarasari.id', 'name' => 'Hendra Wijaya', 'initials' => 'HW', 'role' => 'owner', 'roleLabel' => 'Owner'];
@@ -97,6 +105,10 @@ final class WebAuthTest extends CIUnitTestCase
         yield 'profil' => ['profil', ['farm', 'workers', 'apartments']];
         yield 'shell' => ['shell', ['batches', 'alerts', 'pendingReviews']];
         yield 'apartments' => ['apartments', ['apartments']];
+        yield 'rak' => ['rak', ['batches', 'apartments', 'workers', 'racks']];
+        yield 'penyesuaian' => ['penyesuaian', ['batches', 'feedStock', 'stockAdjustments']];
+        yield 'input-manual' => ['input-manual', ['batches', 'apartments', 'manualEntries']];
+        yield 'peran' => ['peran', ['workers', 'responsibilities', 'menus']];
     }
 
     /**
@@ -123,6 +135,20 @@ final class WebAuthTest extends CIUnitTestCase
 
             $result->assertOK();
             $this->assertStringContainsString('<main id="view" tabindex="-1" data-page="' . $slug . '"', $result->getBody());
+        }
+    }
+
+    public function testSubpagesRenderWithParentMenuActive(): void
+    {
+        foreach (self::SUBPAGES as $uri => $id) {
+            $parent = explode('/', $uri)[0];
+            $result = $this->withSession(['user' => $this->owner()])->get('/' . $uri);
+            $result->assertOK();
+            $body = $result->getBody();
+
+            $this->assertStringContainsString('<main id="view" tabindex="-1" data-page="' . $id . '"', $body);
+            $this->assertMatchesRegularExpression('#data-page="' . $parent . '"[^>]*aria-current="page"#', $body, 'menu induk aktif');
+            $this->assertMatchesRegularExpression('#href="[^"]*/' . preg_quote($uri, '#') . '" aria-current="page"#', $body, 'tab sub-halaman aktif');
         }
     }
 
