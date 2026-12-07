@@ -23,6 +23,7 @@ class MenuAccess
         'input-manual' => 'catatan.manual',
         'profil'       => 'profil.pengaturan',
         'peran'        => 'profil.akun',
+        'qr'           => 'budidaya.qr', // GET /crab/ajax/qr: label QR (F-13)
     ];
 
     /** URL sub-halaman => id halaman; halaman menu utama memakai URL = id. */
@@ -73,12 +74,12 @@ class MenuAccess
         return str_contains(self::rights($role)[$menu] ?? '', $flag);
     }
 
-    /** Id halaman untuk path request ('budidaya/rak', 'crab/ajax/rak', 'analitik'); null bila bukan halaman menu. */
+    /** Id halaman untuk path request ('budidaya/rak', 'crab/ajax/rak', 'crab/ajax/rak/A/box', 'analitik'); null bila bukan halaman menu. */
     public static function pageForPath(string $path): ?string
     {
         $path = trim($path, '/');
         if (str_starts_with($path, 'crab/ajax/')) {
-            $path = substr($path, strlen('crab/ajax/'));
+            $path = explode('/', substr($path, strlen('crab/ajax/')))[0]; // aksi crab/ajax/<halaman>/... ikut hak halamannya
         }
         $page = self::URI_PAGE[$path] ?? $path;
 

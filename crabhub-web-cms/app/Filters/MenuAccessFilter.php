@@ -7,19 +7,25 @@ use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 
-/** Tolak halaman & endpoint data yang tidak ada di hak baca peran (PRD §3, LLD §3). Dipasang setelah 'auth'. */
+/**
+ * Tolak halaman & endpoint yang tidak ada di hak peran (PRD §3, LLD §3). Dipasang setelah 'auth'.
+ * Flag dari metode HTTP: GET = Baca, POST = Tambah, PUT/PATCH = Ubah, DELETE = Hapus — aksi tidak perlu cek sendiri.
+ */
 class MenuAccessFilter implements FilterInterface
 {
+    private const FLAG = ['POST' => 'I', 'PUT' => 'E', 'PATCH' => 'E', 'DELETE' => 'D'];
+
     public function before(RequestInterface $request, $arguments = null)
     {
         $page = MenuAccess::pageForPath($request->getUri()->getPath());
-        if ($page === null || MenuAccess::canPage(session('user')['role'] ?? null, $page)) {
+        $flag = self::FLAG[strtoupper($request->getMethod())] ?? 'R';
+        if ($page === null || MenuAccess::canPage(session('user')['role'] ?? null, $page, $flag)) {
             return null;
         }
 
         $response = service('response')->setStatusCode(403);
         if (str_contains($request->getUri()->getPath(), 'crab/ajax/')) {
-            return $response->setJSON(['message' => 'Akun Anda tidak punya akses ke data ini.']);
+            return $response->setJSON(['error_code' => 'FORBIDDEN', 'status' => 'error', 'message' => 'Akun Anda tidak punya akses untuk tindakan ini.', 'data' => []]);
         }
 
         return $response->setBody(view('errors/html/error_403'));

@@ -20,7 +20,28 @@ $routes->group('', ['filter' => ['auth', 'menu']], static function (RouteCollect
     $routes->get('catatan/input-manual', 'Crab\ManualEntry::index');
     $routes->get('profil/peran', 'Setup\Responsibility::index');
 
-    $routes->get('crab/ajax/shell', 'Crab\Ajax\Stub::shell');
-    $routes->get('crab/ajax/apartments', 'Crab\Ajax\Stub::apartments');
-    $routes->get('crab/ajax/(beranda|budidaya|pakan|analitik|catatan|profil|rak|penyesuaian|input-manual|peran)', 'Crab\Ajax\Stub::page/$1');
+    // Isi label QR box (K-11): pindaian di web membuka detail box di Beranda; aplikasi lapangan membaca kodenya dari URL.
+    $routes->get('a/(:segment)', static fn (string $code) => redirect()->to('/beranda?apt=' . rawurlencode(strtoupper($code))));
+    $routes->get('crab/ajax/shell', 'Crab\Ajax\Page::shell');
+    $routes->get('crab/ajax/qr', 'Crab\Ajax\Page::qr');
+    $routes->get('crab/ajax/apartments', 'Crab\Ajax\Page::apartments');
+    $routes->get('crab/ajax/(beranda|budidaya|pakan|analitik|catatan|profil|rak|penyesuaian|input-manual|peran)', 'Crab\Ajax\Page::show/$1');
+
+    // Aksi tulis (Fase 8). Hak dari metode HTTP di MenuAccessFilter: POST = Tambah, PATCH = Ubah, DELETE = Hapus.
+    $routes->post('crab/ajax/input-manual/(tebar|bobot|air|mortalitas)', 'Crab\Ajax\FieldEntry::create/$1');
+    $routes->post('crab/ajax/pakan/penerimaan', 'Crab\Ajax\Feed::receive');
+    $routes->post('crab/ajax/penyesuaian', 'Crab\Ajax\Feed::adjust');
+    $routes->post('crab/ajax/rak', 'Crab\Ajax\Rack::create');
+    $routes->post('crab/ajax/rak/(:segment)/box', 'Crab\Ajax\Rack::generate/$1');
+    $routes->patch('crab/ajax/rak/(:segment)', 'Crab\Ajax\Rack::note/$1');
+    $routes->delete('crab/ajax/rak/box/(:segment)', 'Crab\Ajax\Rack::removeBox/$1');
+    $routes->delete('crab/ajax/rak/(:segment)', 'Crab\Ajax\Rack::remove/$1');
+    $routes->post('crab/ajax/budidaya', 'Crab\Ajax\Batch::create');
+    $routes->patch('crab/ajax/budidaya/mulai', 'Crab\Ajax\Batch::start');
+    $routes->patch('crab/ajax/budidaya/karantina', 'Crab\Ajax\Batch::quarantine');
+    $routes->patch('crab/ajax/profil', 'Crab\Ajax\Profile::update');
+    $routes->patch('crab/ajax/profil/ambang', 'Crab\Ajax\Profile::thresholds');
+    $routes->post('crab/ajax/peran/pekerja', 'Crab\Ajax\Account::addWorker');
+    $routes->patch('crab/ajax/peran/pekerja/(:segment)', 'Crab\Ajax\Account::updateWorker/$1');
+    $routes->patch('crab/ajax/peran/akun/(:segment)', 'Crab\Ajax\Account::changeRole/$1');
 });

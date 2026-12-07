@@ -74,3 +74,7 @@
 .subnav .tab { text-decoration: none; }
 .tab[aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-card); }
 @media (max-width: 1100px) { .subnav { margin: 12px 20px 0; } }
+
+/* K-10: pita halaman yang masih memakai data contoh (Catatan, Analitik) */
+.sample-ribbon { margin: 16px 28px 0; flex-shrink: 0; }
+@media (max-width: 1100px) { .sample-ribbon { margin: 12px 20px 0; } }

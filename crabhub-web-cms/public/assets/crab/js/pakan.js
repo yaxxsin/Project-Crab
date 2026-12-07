@@ -16,12 +16,12 @@
 
   function stockCards(items) {
     return items.map((f) => {
-      const daysLeft = Math.floor(f.stock / f.dailyUsage);
+      const daysLeft = f.dailyUsage > 0 ? Math.floor(f.stock / f.dailyUsage) + ' hari' : '—';
       const low = f.stock <= f.minStock;
       const pct = Math.min(100, (f.stock / (f.minStock * 3)) * 100);
       return `<div class="card col-6 pakan-card">
         <div class="row row--between"><b>${esc(f.name)}</b>${low ? '<span class="pill pill--danger">Rendah</span>' : '<span class="pill pill--success">Aman</span>'}</div>
-        <div class="pakan-meta">${esc(f.type[0].toUpperCase() + f.type.slice(1))} · ${fmt.idr(f.price)}/kg</div>
+        <div class="pakan-meta">${f.type ? esc(f.type[0].toUpperCase() + f.type.slice(1)) + ' · ' : ''}${fmt.idr(f.price)}/kg</div>
         <div class="pakan-bar-row">
           <div class="feed-bar-wrap"><div class="feed-bar ${low ? 'feed-bar--low' : ''}" style="width:${pct}%"></div></div>
           <span class="pakan-pct mono">${Math.round(pct)}%</span>
@@ -30,24 +30,36 @@
           <div class="detail-cell"><span>Stok</span><b>${fmt.num(f.stock)} kg</b></div>
           <div class="detail-cell"><span>Min. stok</span><b>${fmt.num(f.minStock)} kg</b></div>
           <div class="detail-cell"><span>Pakai/hari</span><b>${fmt.num(f.dailyUsage)} kg</b></div>
-          <div class="detail-cell"><span>Sisa</span><b class="${low ? 'bad' : ''}">${daysLeft} hari</b></div>
+          <div class="detail-cell"><span>Sisa</span><b class="${low ? 'bad' : ''}">${daysLeft}</b></div>
         </div>
-        <div class="row row--wrap"><button class="btn btn--sm" data-toast="Stok ${esc(f.name)} diperbarui (contoh)">Perbarui stok</button><button class="btn btn--sm" data-toast="Pembelian ${esc(f.name)} dicatat (contoh)">Catat pembelian</button></div>
+        <div class="row row--wrap"><a class="btn btn--sm" href="${CH.baseUrl}/pakan/penyesuaian">Perbarui stok</a>${CH.auth.can('pakan.stok', 'I') ? `<button class="btn btn--sm" data-buy="${esc(f.id)}">Catat pembelian</button>` : ''}</div>
       </div>`;
     }).join('');
   }
 
   function purchaseHistory() {
-    const history = [
-      { date: '28 Okt 2026', item: 'Pelet Kepiting Premium', qty: 50, price: 28000, total: 1400000, supplier: 'PT Pakan Laut' },
-      { date: '25 Okt 2026', item: 'Ikan Rucah Segar', qty: 30, price: 12000, total: 360000, supplier: 'Nelayan Lokal' },
-      { date: '22 Okt 2026', item: 'Vitamin & Mineral Mix', qty: 5, price: 85000, total: 425000, supplier: 'CV Aqua Nutrisi' },
-      { date: '20 Okt 2026', item: 'Kerang Halus', qty: 20, price: 15000, total: 300000, supplier: 'Nelayan Lokal' },
-      { date: '15 Okt 2026', item: 'Pelet Kepiting Premium', qty: 50, price: 28000, total: 1400000, supplier: 'PT Pakan Laut' },
-      { date: '10 Okt 2026', item: 'Ikan Rucah Segar', qty: 25, price: 12000, total: 300000, supplier: 'Nelayan Lokal' }
-    ];
-    const rows = history.map((h) => `<tr><td class="mono">${h.date}</td><td>${esc(h.item)}</td><td class="num">${h.qty} kg</td><td class="num">${fmt.idr(h.price)}</td><td class="num">${fmt.idr(h.total)}</td><td>${esc(h.supplier)}</td></tr>`).join('');
-    return `<div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th>Item</th><th class="num">Jumlah</th><th class="num">Harga/kg</th><th class="num">Total</th><th>Pemasok</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    if (!data.purchases.length) return '<p class="card-pad muted">Belum ada pembelian tercatat.</p>';
+    const rows = data.purchases.map((h) => `<tr><td class="mono">${esc(h.docNo)}</td><td class="mono">${esc(h.date)}</td><td>${esc(h.item)}</td><td class="num">${fmt.num(h.qty)} kg</td><td class="num">${fmt.idr(h.price)}</td><td class="num">${fmt.idr(h.qty * h.price)}</td><td>${esc(h.note)}</td></tr>`).join('');
+    return `<div class="table-wrap"><table class="table"><thead><tr><th>No. dokumen</th><th>Tanggal</th><th>Item</th><th class="num">Jumlah</th><th class="num">Harga/kg</th><th class="num">Total</th><th>Pemasok/catatan</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  /** Penerimaan pakan (F-24): POST /crab/ajax/pakan/penerimaan; stok & harga rata-rata dihitung server. */
+  function buy(item, trigger) {
+    const field = (k, label, attrs) => `<div class="field"><label for="buy-${k}">${label}</label><input class="input" id="buy-${k}" name="${k}" ${attrs} aria-describedby="buy-${k}-err" /><span class="field-error" id="buy-${k}-err" data-err="${k}"></span></div>`;
+    const body = CH.ui.modal.open('Catat pembelian · ' + item.name, `<form class="stack" novalidate>
+      ${field('qty', 'Jumlah (kg)', 'inputmode="decimal" required')}${field('price', 'Harga per kg (Rp)', 'inputmode="numeric" required')}${field('note', 'Pemasok / catatan', 'maxlength="200"')}
+      <div class="modal-actions"><button type="button" class="btn" data-close-panel>Batal</button><button type="submit" class="btn btn--primary">Posting penerimaan</button></div></form>`, trigger);
+    const form = body.querySelector('form');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(form));
+      const qty = String(v.qty).trim().replace(',', '.'), price = String(v.price).replace(/[.\s]/g, '');
+      const errors = { qty: +qty > 0 ? '' : 'Masukkan jumlah lebih dari 0.', price: /^\d+$/.test(price) && +price > 0 ? '' : 'Masukkan harga lebih dari 0.' };
+      Object.entries(errors).forEach(([k, m]) => { form.querySelector(`[data-err="${k}"]`).textContent = m; form.elements[k].setAttribute('aria-invalid', String(!!m)); });
+      if (errors.qty || errors.price) return form.elements[errors.qty ? 'qty' : 'price'].focus();
+      e.submitter.disabled = true;
+      CH.send('POST', 'pakan/penerimaan', { itemId: item.id, qty, price, note: v.note }).catch(() => { e.submitter.disabled = false; });
+    });
   }
 
   CH.router.register('pakan', {
@@ -62,9 +74,9 @@
       root.innerHTML = head + `<div class="grid">${kpis(items)}
         <div class="section-head col-12 pakan-head"><h2>Stok pakan saat ini</h2><span class="count">${items.length} jenis</span></div>
         ${stockCards(items)}
-        <div class="card col-12 card--flush"><div class="section-head card-pad"><h2>Riwayat pembelian</h2><span class="count">6 terakhir</span></div>${purchaseHistory()}</div>
+        <div class="card col-12 card--flush"><div class="section-head card-pad"><h2>Riwayat pembelian</h2><span class="count">${data.purchases.length} terakhir</span></div>${purchaseHistory()}</div>
       </div>`;
-      root.querySelector('.grid').addEventListener('click', (e) => { const t = e.target.closest('[data-toast]'); if (t) CH.ui.toast(t.dataset.toast); });
+      root.querySelector('.grid').addEventListener('click', (e) => { const t = e.target.closest('[data-buy]'); if (t) buy(items.find((f) => f.id === t.dataset.buy), t); });
     }
   });
 })();

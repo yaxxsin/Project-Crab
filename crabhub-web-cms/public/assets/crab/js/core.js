@@ -12,7 +12,7 @@
   CH.esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   CH.fmt = {
     idr: (n) => 'Rp ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
-    g: (n) => (n == null ? '—' : +n + ' g'), // +n: nilai dari server tidak pernah jadi HTML
+    g: (n) => (n == null ? '—' : String(+n).replace('.', ',') + ' g'), // +n: nilai dari server tidak pernah jadi HTML
     pct: (n, d = 1) => n.toFixed(d).replace('.', ',') + '%',
     num: (n) => String(Math.round(n * 100) / 100).replace('.', ',')
   };
@@ -176,6 +176,17 @@
     CH.ui.modal.close(true);
   }
 
+  /** Setelah aksi tulis berhasil: ambil ulang data halaman dari server lalu render. */
+  CH.reload = () => loadPage().then(renderPage, () => {});
+
+  /** Aksi tulis: POST/PATCH/DELETE ke /crab/ajax/<path>; sukses → toast pesan server + muat ulang halaman. Gagal → toast (CH.api) dan reject. */
+  CH.send = async (method, path, body) => {
+    const res = await CH.api(path, { method, body });
+    CH.ui.toast(res.message);
+    await CH.reload();
+    return res;
+  };
+
   /* ---------- topbar: batch, notifikasi, pencarian ---------- */
   async function initTopbar() {
     const sel = $('#batchSelect');
@@ -230,5 +241,7 @@
     await initTopbar();
     try { await loadPage(); } catch (e) { return; }
     renderPage();
+    const apt = new URLSearchParams(location.search).get('apt'); // dari pindaian label QR: /a/<kode> → /beranda?apt=<kode>
+    if (apt && CH.data.apartments && CH.ui.openApartmentDrawer) CH.ui.openApartmentDrawer(apt, $('#view'));
   });
 })();

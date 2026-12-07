@@ -15,3 +15,13 @@
 .qr-label .mono { font-size: 12px; }
 .qr { width: 100%; max-width: 54px; height: auto; fill: #0c211a; }
 @media (max-width: 1099px) { .qr-sheet { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* Cetak label QR (K-11): hanya lembar #qrPrint yang tercetak, dialog cetak browser = simpan PDF */
+.qr-print { display: none; }
+@media print {
+  @page { margin: 10mm; }
+  body > *:not(.qr-print) { display: none !important; }
+  .qr-print { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4mm; margin: 0; padding: 0; border: 0; }
+  .qr-print .qr-label { break-inside: avoid; }
+  .qr-print .qr { max-width: 28mm; }
+}
