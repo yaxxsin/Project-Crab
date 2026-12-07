@@ -131,7 +131,7 @@ final class PageDataTest extends CIUnitTestCase
     /** Halaman Peran memakai DB yang sama dengan MenuAccess; isinya harus sama dengan kontrak stub. */
     public function testPeranMatchesStubContract(): void
     {
-        $stub = json_decode(file_get_contents(APPPATH . 'Data/stub/page-peran.json'), true);
+        $stub = json_decode(file_get_contents(SUPPORTPATH . 'peran.json'), true);
         $data = json_decode(json_encode(['responsibilities' => $this->data()->responsibilities(), 'menus' => $this->data()->menus()]), true);
 
         $this->assertSame($stub['menus'], $data['menus']);

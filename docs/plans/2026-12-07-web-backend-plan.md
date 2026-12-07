@@ -132,6 +132,13 @@ lulus; cek browser sebagai owner (semua aksi) dan manajer (tombol akun tersembun
 4. Audit keamanan ulang fokus pada endpoint POST baru (IDOR, mass assignment, SQL binding).
 5. Selesai bila semua menu Fase 1 produk bekerja dengan data nyata (DoD LLD §16 yang relevan untuk web).
 
+Realisasi (07-12-2026): tes aksi & otorisasi sudah di `WriteActionsTest` (Fase 8). Stub `page-rak/penyesuaian/input-manual.json`
+dihapus; `page-peran.json` dipindah ke `tests/_support/peran.json` (acuan matriks hak di `SchemaTest`/`PageDataTest`, bukan data
+app); `data.json` dipangkas ke kunci contoh K-10 (`apartments`, `costs`, `conflicts`, `photos`, `activity`). Audit keamanan
+ulang (akses menu lewat variasi URL, isolasi tambak, CSRF, XSS tersimpan di 9 kolom teks, SQL binding): satu temuan, sandi
+login gagal tersimpan di `ci_sessions` lewat `withInput()`, diperbaiki di `fcd95ab`. Cek browser owner: 10 halaman tampil
+dari DB, konsol bersih. Suite 69 tes lulus. Sisa ke plan deploy: `cookie.secure`, CSP.
+
 ## Di luar cakupan plan ini
 
 - API mobile, token perangkat, offline-sync, tugas & scheduler, foto bukti & GDrive, panen, notifikasi → plan mobile (Fase 2 produk).
