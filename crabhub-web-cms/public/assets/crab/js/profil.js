@@ -26,7 +26,7 @@
   window.validateThresholds = validateThresholds;
   CH.validateThresholds = validateThresholds;
 
-  const rackChips = (w) => CH.racks().map((r) => `<button class="chip chip--sm" data-rack="${r}" aria-pressed="${w.racks.includes(r)}" ${w.active ? '' : 'disabled'} aria-label="Rak ${r} untuk ${esc(w.name)}">${r}</button>`).join('');
+  const rackChips = (w) => CH.racks().map((r) => `<button class="chip chip--sm" data-rack="${esc(r)}" aria-pressed="${w.racks.includes(r)}" ${w.active ? '' : 'disabled'} aria-label="Rak ${esc(r)} untuk ${esc(w.name)}">${esc(r)}</button>`).join('');
 
   function farmCard() {
     const f = data.farm;
@@ -43,11 +43,13 @@
   }
 
   function workerCard() {
-    const rows = data.workers.map((w) => `<tr data-w="${w.id}" class="${w.active ? '' : 'is-inactive'}"><td><b>${esc(w.name)}</b></td><td>${esc(w.role)}</td><td><div class="row">${rackChips(w)}</div></td>
+    // Tambah & nonaktifkan akun = "Kelola akun" (profil.akun); manajer tidak punya hak ini (PRD §3).
+    const canAdd = CH.auth.can('profil.akun', 'I'), canToggle = CH.auth.can('profil.akun', 'E');
+    const rows = data.workers.map((w) => `<tr data-w="${esc(w.id)}" class="${w.active ? '' : 'is-inactive'}"><td><b>${esc(w.name)}</b></td><td>${esc(w.role)}</td><td><div class="row">${rackChips(w)}</div></td>
       <td>${w.active ? '<span class="pill pill--success">Aktif</span>' : '<span class="pill">Nonaktif</span>'}</td>
-      <td class="num"><button class="btn btn--sm ${w.active ? 'btn--danger' : ''}" data-toggle>${w.active ? 'Nonaktifkan' : 'Aktifkan'}</button></td></tr>`).join('');
-    return `<div class="card card--flush col-12"><div class="section-head card-pad"><h2>Pekerja lapangan</h2><button class="btn btn--primary" data-add><svg class="icon"><use href="#i-plus"/></svg>Tambah pekerja</button></div>
-      <div class="table-wrap"><table class="table"><thead><tr><th>Nama</th><th>Peran</th><th>Rak tanggung jawab</th><th>Status</th><th class="num">Aksi</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+      ${canToggle ? `<td class="num"><button class="btn btn--sm ${w.active ? 'btn--danger' : ''}" data-toggle>${w.active ? 'Nonaktifkan' : 'Aktifkan'}</button></td>` : ''}</tr>`).join('');
+    return `<div class="card card--flush col-12"><div class="section-head card-pad"><h2>Pekerja lapangan</h2>${canAdd ? '<button class="btn btn--primary" data-add><svg class="icon"><use href="#i-plus"/></svg>Tambah pekerja</button>' : ''}</div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Nama</th><th>Peran</th><th>Rak tanggung jawab</th><th>Status</th>${canToggle ? '<th class="num">Aksi</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }
 
   function openEditFarm(trigger) {
@@ -73,7 +75,7 @@
   function openAddWorker(trigger) {
     const body = CH.ui.modal.open('Tambah pekerja', `<form novalidate>
       <div class="field" style="margin-bottom:12px"><label for="nName">Nama lengkap</label><input class="input" id="nName" /><span class="field-error" data-err="name"></span></div>
-      <div class="field"><label for="nRack">Rak tanggung jawab</label><select class="select" id="nRack">${CH.racks().map((r) => `<option>${r}</option>`).join('')}</select></div>
+      <div class="field"><label for="nRack">Rak tanggung jawab</label><select class="select" id="nRack">${CH.racks().map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>
       <div class="modal-actions"><button type="button" class="btn" data-cancel>Batal</button><button type="submit" class="btn btn--primary">Tambah</button></div></form>`, trigger);
     body.onclick = (e) => { if (e.target.closest('[data-cancel]')) CH.ui.modal.close(); };
     body.onsubmit = (e) => {
@@ -94,7 +96,7 @@
       <div class="modal-actions"><button class="btn" data-cancel>Batal</button><button class="btn ${w.active ? 'btn--danger' : 'btn--primary'}" data-ok>${verb}</button></div>`, trigger);
     body.onclick = (e) => {
       if (e.target.closest('[data-cancel]')) return CH.ui.modal.close();
-      if (e.target.closest('[data-ok]')) { w.active = !w.active; CH.ui.modal.close(true); CH.ui.toast(`${esc(w.name)} ${w.active ? 'diaktifkan' : 'dinonaktifkan'} (contoh)`); CH.router.go('profil'); }
+      if (e.target.closest('[data-ok]')) { w.active = !w.active; CH.ui.modal.close(true); CH.ui.toast(`${w.name} ${w.active ? 'diaktifkan' : 'dinonaktifkan'} (contoh)`); CH.router.go('profil'); }
     };
   }
 

@@ -18,6 +18,10 @@ $nav = [
     'catatan'  => ['Catatan', 'i-note'],
     'profil'   => ['Profil', 'i-user'],
 ];
+// Sembunyikan menu & tab tanpa hak baca (sama dengan MenuAccessFilter di server).
+$can = static fn (string $uri): bool => \App\Libraries\MenuAccess::canPage($user['role'], \App\Libraries\MenuAccess::pageForPath($uri) ?? $uri);
+$nav = array_filter($nav, $can, ARRAY_FILTER_USE_KEY);
+$subpages = array_map(static fn (array $tabs): array => array_filter($tabs, $can, ARRAY_FILTER_USE_KEY), $subpages);
 ?>
 <!doctype html>
 <html lang="id" data-theme="light">
@@ -59,7 +63,7 @@ $nav = [
           <button class="icon-btn" id="notifBtn" aria-label="Buka notifikasi"><svg class="icon"><use href="#i-bell"/></svg><span class="badge-dot"></span></button>
         </div>
       </header>
-      <?php if (isset($subpages[$menu])): ?>
+      <?php if (count($subpages[$menu] ?? []) > 1): ?>
       <nav class="tabs subnav" aria-label="Sub-menu <?= esc($nav[$menu][0]) ?>">
         <?php foreach ($subpages[$menu] as $uri => $label): ?><a class="tab" href="<?= site_url($uri) ?>"<?= $uri === $here ? ' aria-current="page"' : '' ?>><?= esc($label) ?></a><?php endforeach ?>
       </nav>
@@ -86,7 +90,8 @@ $nav = [
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script>window.CH = { baseUrl: <?= json_encode(rtrim(base_url(), '/')) ?>, user: <?= json_encode(['role' => $user['role'], 'name' => $user['name']]) ?>, pages: {}, ui: {} };</script>
+  <?php $js = static fn ($v): string => json_encode($v, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); // aman di dalam <script> ?>
+  <script>window.CH = { baseUrl: <?= $js(rtrim(base_url(), '/')) ?>, user: <?= $js(['role' => $user['role'], 'name' => $user['name'], 'rights' => \App\Libraries\MenuAccess::rights($user['role'])]) ?>, pages: {}, ui: {} };</script>
   <script src="<?= asset('assets/vendor/jquery/jquery.min.js') ?>"></script>
   <script src="<?= asset('assets/vendor/datatables/datatables.min.js') ?>"></script>
   <script src="<?= asset('assets/crab/js/core.js') ?>"></script>

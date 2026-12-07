@@ -12,7 +12,7 @@
   CH.esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   CH.fmt = {
     idr: (n) => 'Rp ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
-    g: (n) => (n == null ? '—' : n + ' g'),
+    g: (n) => (n == null ? '—' : +n + ' g'), // +n: nilai dari server tidak pernah jadi HTML
     pct: (n, d = 1) => n.toFixed(d).replace('.', ',') + '%',
     num: (n) => String(Math.round(n * 100) / 100).replace('.', ',')
   };
@@ -151,7 +151,12 @@
       else location.href = CH.baseUrl + '/' + id;
     }
   };
-  CH.auth = { isOwner: () => !!CH.user && CH.user.role === 'owner' };
+  // Hak menu dari server (MenuAccess); hanya untuk menyembunyikan tombol, server tetap memeriksa sendiri.
+  CH.auth = {
+    isOwner: () => !!CH.user && CH.user.role === 'owner',
+    /** can('profil.akun', 'I'): flag R/I/E/D pada id menu fnd_menu. */
+    can: (menuId, flag = 'R') => !!CH.user && (CH.user.rights?.[menuId] || '').includes(flag)
+  };
 
   /** Data halaman per batch: GET /crab/ajax/<halaman>?batch=<id>. */
   async function loadPage() {

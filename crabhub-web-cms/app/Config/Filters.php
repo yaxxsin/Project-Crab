@@ -35,6 +35,7 @@ class Filters extends BaseFilters
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
         'auth'          => \App\Filters\WebAuthFilter::class,
+        'menu'          => \App\Filters\MenuAccessFilter::class,
     ];
 
     /**
