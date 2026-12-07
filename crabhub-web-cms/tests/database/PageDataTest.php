@@ -90,6 +90,20 @@ final class PageDataTest extends CIUnitTestCase
         $this->assertSame('Stok Kerang Halus menipis', $low[0]['title']);
     }
 
+    public function testAlertWhenRunningBatchSurvivalBelowTarget(): void
+    {
+        $this->assertSame([], array_filter(array_column($this->data()->alerts(), 'id'), static fn (string $id): bool => str_starts_with($id, 'sr-')), 'SR seed > 90%');
+
+        $this->db->query("UPDATE crab_cycles SET cycle_status = 'DEAD', end_at = now() WHERE cycle_id IN (
+            SELECT c.cycle_id FROM crab_cycles c JOIN crab_batch_headers_all b USING (batch_header_id)
+            WHERE b.document_status = 'ACTIVE' AND c.cycle_status = 'GROWING' LIMIT 40)");
+        $batch = $this->data()->batches()[0];
+        $sr    = array_values(array_filter($this->data()->alerts(), static fn (array $a): bool => $a['id'] === 'sr-' . $batch['id']));
+        $this->assertLessThan(90, $batch['sr']);
+        $this->assertCount(1, $sr);
+        $this->assertSame('danger', $sr[0]['level']);
+    }
+
     public function testFeedStockFromPhysicalWarehouse(): void
     {
         $feed = array_column($this->data()->feedStock(), null, 'name');

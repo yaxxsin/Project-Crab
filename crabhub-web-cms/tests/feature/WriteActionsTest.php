@@ -139,6 +139,34 @@ final class WriteActionsTest extends CIUnitTestCase
         $this->assertSame('ITEM_NOT_FOUND', $this->act('post', 'pakan/penerimaan', ['itemId' => (string) $bibit, 'qty' => '5', 'price' => '1'])[1]['error_code']);
     }
 
+    public function testAddFeedType(): void
+    {
+        [$status, $json] = $this->act('post', 'pakan/jenis', ['name' => ' Udang Rebon ', 'type' => 'Segar', 'minStock' => '7.5']);
+        $this->assertSame(200, $status);
+        $this->assertSame('PKN-0001', $json['data']['code'], 'kode PKN-<nomor> pertama; kode seed bukan angka');
+        $this->assertSame(['Udang Rebon', 'FEED', 'segar', 'KG', '7.500000'], array_values($this->db->query(
+            "SELECT item_name, item_category, item_type, primary_uom_code, min_stock_qty FROM mtl_items_all WHERE item_code = 'PKN-0001'",
+        )->getRowArray()));
+        $this->assertSame('ITEM_EXISTS', $this->act('post', 'pakan/jenis', ['name' => 'udang rebon', 'minStock' => '0'])[1]['error_code']);
+        $this->assertSame('VALIDATION', $this->act('post', 'pakan/jenis', ['name' => '  ', 'minStock' => '0'])[1]['error_code']);
+        $this->assertSame('pakan', \App\Libraries\MenuAccess::pageForPath('crab/ajax/pakan/jenis'), 'ikut hak menu pakan.stok (Input)');
+    }
+
+    public function testRemoveFeedType(): void
+    {
+        $id = $this->act('post', 'pakan/jenis', ['name' => 'Cacing', 'minStock' => '0'])[1]['data']['code'];
+        $id = $this->scalar('SELECT item_id FROM mtl_items_all WHERE item_code = ?', [$id]);
+        [$status, $json] = $this->act('delete', "pakan/jenis/{$id}");
+        $this->assertSame([200, 'Pakan Cacing dihapus'], [$status, $json['message']]);
+        $this->assertSame('f', $this->scalar('SELECT enabled_flag FROM mtl_items_all WHERE item_id = ?', [$id]), 'soft delete; riwayat tetap');
+        $this->assertSame('ITEM_NOT_FOUND', $this->act('delete', "pakan/jenis/{$id}")[1]['error_code']);
+        $this->assertSame(200, $this->act('post', 'pakan/jenis', ['name' => 'cacing', 'minStock' => '0'])[0], 'nama boleh dipakai lagi setelah dihapus');
+
+        $stocked = $this->scalar("SELECT o.item_id FROM mtl_onhand_quantities o JOIN mtl_items_all i USING (item_id) WHERE i.item_category = 'FEED' AND o.onhand_qty > 0 LIMIT 1");
+        $this->assertSame('ITEM_HAS_STOCK', $this->act('delete', "pakan/jenis/{$stocked}")[1]['error_code']);
+        $this->assertSame('t', $this->scalar('SELECT enabled_flag FROM mtl_items_all WHERE item_id = ?', [$stocked]));
+    }
+
     public function testRackAndBoxRules(): void
     {
         $count  = fn (): int => (int) $this->scalar("SELECT apartment_count FROM crab_batch_headers_all WHERE document_status = 'ACTIVE'");

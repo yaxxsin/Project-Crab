@@ -20,6 +20,7 @@ saat `watch` mati baru masuk setelah `docker compose up -d --build`. Log & cache
 
 Login: di mode `development` halaman login punya tombol isi-otomatis akun contoh DevSeeder (owner, manajer, pekerja).
 Reset data dev: `php spark migrate:refresh --all -f && php spark db:seed DevSeeder` di dalam container.
+Tanpa data contoh (hanya tambak, akun contoh, jenis pakan stok 0 & SOP): ganti `DevSeeder` dengan `DevEmptySeeder`.
 
 ## Tes
 

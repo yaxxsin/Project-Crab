@@ -104,12 +104,13 @@
     const totalValue = items.reduce((s, f) => s + f.stock * f.price, 0);
     const lowCount = items.filter((f) => f.stock <= f.minStock).length;
     const badge = lowCount ? `<span class="pill pill--danger">${lowCount} stok rendah</span>` : '<span class="pill pill--success">Aman</span>';
-    return `<div class="card col-6"><div class="section-head"><h2>Stok pakan</h2>${badge}</div>
+    const link = CH.auth.can('pakan.stok') ? `<a class="btn btn--sm" href="${CH.baseUrl}/pakan">Lihat pakan</a>` : '';
+    return `<div class="card col-6"><div class="section-head"><h2>Stok pakan</h2><div class="row">${badge}${link}</div></div>
       <div class="feed-list">${rows}</div>
       <div class="feed-footer"><span>Nilai total stok</span><b>${fmt.idr(totalValue)}</b></div></div>`;
   }
 
-  /** Rata-rata bobot sampel per hari batch dari server (data.weightTrend: [[hari, gram]]). */
+  /** Rata-rata bobot sampel per hari penimbangan (mingguan, PRD) dari server (data.weightTrend: [[hari, gram]]). */
   function trend(batch) {
     const pts = data.weightTrend;
     if (!pts.length) return '<div class="card col-6 empty"><b>Belum ada sampel bobot</b><span>Tren bobot tampil setelah bobot sampel dicatat di Input manual atau aplikasi lapangan.</span></div>';
@@ -118,14 +119,15 @@
     const week = pts.slice().reverse().find((p) => p[0] <= lastDay - 7); // titik terdekat ≥ 7 hari sebelumnya
     const diff = week ? now - week[1] : null;
     const max = Math.max(50, Math.ceil((Math.max(...pts.map((p) => p[1])) * 1.2) / 50) * 50);
+    const xMax = Math.max(batch.totalDays, lastDay); // batch yang melewati masa pembesaran tetap tergambar utuh
     const svg = CH.charts.line([{ name: 'Batch ini', points: pts }], {
-      unit: ' g', min: 0, max, step: 50, xMax: batch.totalDays, xTicks: [0, 1, 2, 3, 4, 5].map((i) => Math.round((batch.totalDays * i) / 5)),
-      label: `Bobot rata-rata sampel harian, ${fmt.num(first)} gram pada hari ke-${firstDay} menjadi ${fmt.num(now)} gram pada hari ke-${lastDay}`
+      unit: ' g', min: 0, max, step: 50, xMax, xTicks: [0, 1, 2, 3, 4, 5].map((i) => Math.round((xMax * i) / 5)),
+      label: `Bobot rata-rata sampel mingguan, ${fmt.num(first)} gram pada hari ke-${firstDay} menjadi ${fmt.num(now)} gram pada hari ke-${lastDay}`
     });
     const pill = diff === null ? '' : diff >= 0
       ? `<span class="pill pill--success"><svg class="icon"><use href="#i-up"/></svg>+${fmt.num(diff)} g · 7 hari</span>`
       : `<span class="pill pill--danger">${fmt.num(diff)} g · 7 hari</span>`;
-    return `<div class="card col-6"><div class="section-head"><h2>Tren bobot harian</h2>${pill}</div><p class="kpi__label">Rata-rata bobot sampel · hari ke-${lastDay}</p><p class="kpi__value" style="margin-bottom:8px">${fmt.num(now)} <small>g / ekor</small></p>${svg}</div>`;
+    return `<div class="card col-6"><div class="section-head"><h2>Tren bobot</h2>${pill}</div><p class="kpi__label">Rata-rata sampel mingguan · hari ke-${lastDay}</p><p class="kpi__value" style="margin-bottom:8px">${fmt.num(now)} <small>g / ekor</small></p>${svg}</div>`;
   }
 
   CH.router.register('beranda', {

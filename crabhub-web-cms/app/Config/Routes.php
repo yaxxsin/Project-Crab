@@ -29,6 +29,8 @@ $routes->group('', ['filter' => ['auth', 'menu']], static function (RouteCollect
 
     // Aksi tulis (Fase 8). Hak dari metode HTTP di MenuAccessFilter: POST = Tambah, PATCH = Ubah, DELETE = Hapus.
     $routes->post('crab/ajax/input-manual/(tebar|bobot|air|mortalitas)', 'Crab\Ajax\FieldEntry::create/$1');
+    $routes->post('crab/ajax/pakan/jenis', 'Crab\Ajax\Feed::addItem');
+    $routes->delete('crab/ajax/pakan/jenis/(:num)', 'Crab\Ajax\Feed::removeItem/$1');
     $routes->post('crab/ajax/pakan/penerimaan', 'Crab\Ajax\Feed::receive');
     $routes->post('crab/ajax/penyesuaian', 'Crab\Ajax\Feed::adjust');
     $routes->post('crab/ajax/rak', 'Crab\Ajax\Rack::create');

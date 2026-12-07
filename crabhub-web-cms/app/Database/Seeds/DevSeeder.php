@@ -65,6 +65,9 @@ class DevSeeder extends Seeder
     /** Batch berjalan dimulai 17 hari lalu: hari ini = hari ke-18 dari 30. */
     private const ACTIVE_DAY = 18;
 
+    /** false (DevEmptySeeder): tanpa rak, batch, stok, siklus & catatan lapangan contoh. */
+    protected bool $sampleData = true;
+
     private DocSequenceService $seq;
     private StockService $stock;
     private string $today;
@@ -87,14 +90,19 @@ class DevSeeder extends Seeder
         $this->db->transException(true)->transStart();
         $this->organization();
         $this->users();
-        $apartments = $this->racksAndApartments();
-        $items      = $this->items();
-        [, $active] = $this->batches();
-        $this->stockFlow($items, $active);
-        $this->cycles($active, $apartments, $items['BIBIT']);
-        $this->waterLogs($active);
-        $this->taskTemplates();
-        $this->costs($active);
+        if ($this->sampleData) {
+            $apartments = $this->racksAndApartments();
+            $items      = $this->items();
+            [, $active] = $this->batches();
+            $this->stockFlow($items, $active);
+            $this->cycles($active, $apartments, $items['BIBIT']);
+            $this->waterLogs($active);
+            $this->taskTemplates();
+            $this->costs($active);
+        } else {
+            $this->items();         // jenis pakan & bibit: belum ada layar untuk membuatnya
+            $this->taskTemplates(); // SOP bawaan
+        }
         if (! $this->db->transComplete()) {
             throw new RuntimeException('DevSeeder dibatalkan: transaksi gagal.');
         }
