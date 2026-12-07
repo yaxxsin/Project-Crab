@@ -108,6 +108,9 @@ final class WebAuthTest extends CIUnitTestCase
         $this->assertTrue($result->isRedirect());
         $result->assertSessionHas('error', 'Akun pekerja lapangan masuk lewat aplikasi mobile.');
         $this->assertNull(session('user'));
+        // Sandi pekerja ini benar: sesi (ci_sessions) hanya boleh membawa email kembali ke form, bukan sandinya.
+        $result->assertSessionHas('email', 'rudi@muarasari.id');
+        $this->assertStringNotContainsString(DevSeeder::PASSWORD, serialize($_SESSION));
     }
 
     public function testWrongPasswordAndUnknownEmailGetSameMessage(): void
@@ -118,6 +121,7 @@ final class WebAuthTest extends CIUnitTestCase
             $result = $this->login($email, 'salah-sandi');
             $result->assertSessionHas('error', 'Email atau kata sandi salah.');
             $this->assertNull(session('user'));
+            $this->assertStringNotContainsString('salah-sandi', serialize($_SESSION));
         }
         $this->assertSame('1', (string) $this->db->table('fnd_user')->where('user_id', 'HENDRA')->get()->getRow()->failed_login_count);
     }
