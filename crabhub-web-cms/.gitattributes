@@ -1,0 +1,6 @@
+# File yang dijalankan di container Linux harus LF, apa pun setelan core.autocrlf di Windows.
+*.sh                 text eol=lf
+spark                text eol=lf
+Dockerfile           text eol=lf
+docker-compose*.yml  text eol=lf
+.env.example         text eol=lf
