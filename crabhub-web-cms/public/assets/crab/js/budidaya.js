@@ -74,7 +74,7 @@
   const labelHtml = (l) => `<div class="qr-label"><img class="qr" src="${esc(l.src)}" alt="" /><span class="mono">${esc(l.code)}</span></div>`;
 
   /** Isi #qrPrint (di luar .app) lalu buka dialog cetak; CSS @media print hanya menampilkan lembar itu. */
-  function printLabels(labels) {
+  async function printLabels(labels) {
     let sheet = document.getElementById('qrPrint');
     if (!sheet) {
       sheet = document.createElement('div');
@@ -84,6 +84,8 @@
       window.addEventListener('afterprint', () => { sheet.innerHTML = ''; });
     }
     sheet.innerHTML = labels.map(labelHtml).join('');
+    // Tunggu gambar QR selesai didekode; tanpa ini lembar cetak bisa berisi kotak kosong.
+    await Promise.all([...sheet.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
     window.print();
   }
 
@@ -96,9 +98,9 @@
       const rack = RACKS[page];
       host.innerHTML = `
         <div class="row row--between row--wrap">
-          <div class="row"><button class="btn btn--sm" data-page="-1" ${page === 0 ? 'disabled' : ''} aria-label="Lembar sebelumnya">‹ Sebelumnya</button>
+          <div class="row"><button class="btn btn--sm" data-sheet="-1" ${page === 0 ? 'disabled' : ''} aria-label="Lembar sebelumnya">‹ Sebelumnya</button>
             <b>Lembar ${page + 1} dari ${RACKS.length} · Rak ${esc(rack)}</b>
-            <button class="btn btn--sm" data-page="1" ${page === RACKS.length - 1 ? 'disabled' : ''} aria-label="Lembar berikutnya">Berikutnya ›</button></div>
+            <button class="btn btn--sm" data-sheet="1" ${page === RACKS.length - 1 ? 'disabled' : ''} aria-label="Lembar berikutnya">Berikutnya ›</button></div>
           <div class="row"><button class="btn btn--sm" data-print><svg class="icon"><use href="#i-print"/></svg>Cetak rak ini</button>
             <button class="btn btn--sm btn--primary" data-print-all><svg class="icon"><use href="#i-print"/></svg>Cetak semua rak</button></div>
         </div>
@@ -113,13 +115,14 @@
     }
     draw();
     host.addEventListener('click', async (e) => {
-      const p = e.target.closest('[data-page]');
-      if (p) { page = Math.max(0, Math.min(RACKS.length - 1, page + Number(p.dataset.page))); return draw(); }
+      // data-sheet, bukan data-page: <main id="view" data-page> ikut cocok dengan closest() dan membuat lembar jadi NaN.
+      const p = e.target.closest('[data-sheet]');
+      if (p) { page = Math.max(0, Math.min(RACKS.length - 1, page + Number(p.dataset.sheet))); return draw(); }
       const one = e.target.closest('[data-print]'), all = e.target.closest('[data-print-all]');
       if (!one && !all) return;
       const btn = one || all;
       btn.disabled = true;
-      try { printLabels(one ? await load(RACKS[page]) : (await CH.api('qr')).labels); } catch (err) { /* pesan lewat toast CH.api */ }
+      try { await printLabels(one ? await load(RACKS[page]) : (await CH.api('qr')).labels); } catch (err) { /* pesan lewat toast CH.api */ }
       btn.disabled = false;
     });
   }
@@ -152,7 +155,7 @@
           <div class="modal-actions"><button type="button" class="btn" data-cancel>Batal</button><button type="submit" class="btn btn--primary">Lanjut</button></div></form>`;
       } else if (st.step === 2) {
         const racks = CH.racks().map((r) => [r, data.apartments.filter((a) => a.rack === r).length]);
-        content = `<p class="field-hint" style="margin-bottom:10px">Batch memakai semua box tambak saat dimulai. Tambah atau hapus box di Budidaya › Rak &amp; box; box karantina minimal 10%.</p>
+        content = `<p class="field-hint" style="margin-bottom:10px">Batch memakai semua box tambak saat dimulai. Tambah atau hapus box di Budidaya › Rak &amp; box; box karantina minimal ${CH.quarantinePct}.</p>
           ${racks.length ? `<table class="table"><thead><tr><th>Rak</th><th class="num">Box</th></tr></thead><tbody>${racks.map(([r, n]) => `<tr><td>Rak ${esc(r)}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><span>Belum ada box. Batch bisa dibuat sekarang dan dimulai setelah box dibuat.</span></div>'}
           <div class="modal-actions"><button class="btn" data-back>Kembali</button><button class="btn btn--primary" data-next>Lanjut</button></div>`;
       } else {
@@ -197,16 +200,16 @@
   CH.router.register('budidaya', {
     render(root) {
       const sel = data.batches.find((b) => b.id === CH.store.batchId);
-      const batchRows = data.batches.map((b) => `<tr${b.id === sel.id ? ' class="is-selected"' : ''}><td class="mono">${esc(b.id)}</td><td>${esc(b.name)}</td><td><span class="pill ${BATCH_PILL[b.status]}">${esc(b.status[0].toUpperCase() + b.status.slice(1))}</span></td><td class="num">${b.status === 'direncanakan' ? '—' : 'Hari ' + esc(b.day) + ' / ' + esc(b.totalDays)}</td><td class="num">${esc(b.apartments)}</td><td class="num">${b.sr ? fmt.pct(b.sr) : '—'}</td></tr>`).join('');
-      const running = sel.status === 'berjalan';
+      const batchRows = data.batches.map((b) => `<tr${b.id === sel?.id ? ' class="is-selected"' : ''}><td class="mono">${esc(b.id)}</td><td>${esc(b.name)}</td><td><span class="pill ${BATCH_PILL[b.status]}">${esc(b.status[0].toUpperCase() + b.status.slice(1))}</span></td><td class="num">${b.status === 'direncanakan' ? '—' : 'Hari ' + esc(b.day) + ' / ' + esc(b.totalDays)}</td><td class="num">${esc(b.apartments)}</td><td class="num">${b.sr != null ? fmt.pct(b.sr) : '—'}</td></tr>`).join('');
+      const running = sel?.status === 'berjalan';
       root.innerHTML = `<div class="grid">
         <div class="card card--flush col-12"><div class="section-head card-pad"><h2>Batch budidaya</h2>${CH.auth.can('budidaya.batch', 'I') ? '<button class="btn btn--primary" data-new><svg class="icon"><use href="#i-plus"/></svg>Buat batch</button>' : ''}</div>
           <div class="table-wrap"><table class="table"><thead><tr><th>Kode</th><th>Nama</th><th>Status</th><th class="num">Progres</th><th class="num">Apartemen</th><th class="num">SR</th></tr></thead><tbody>${batchRows}</tbody></table></div></div>
         <div class="card col-12">
           ${running ? `<div class="tabs" role="tablist"><button class="tab" role="tab" id="tab-apt" aria-selected="true" aria-controls="panel-apt">Apartemen</button>${CH.auth.can('budidaya.qr') ? '<button class="tab" role="tab" id="tab-qr" aria-selected="false" aria-controls="panel-qr" tabindex="-1">Cetak QR</button>' : ''}</div>
           <div id="panel-apt" role="tabpanel" aria-labelledby="tab-apt" class="tab-panel"></div><div id="panel-qr" role="tabpanel" aria-labelledby="tab-qr" class="tab-panel" hidden></div>`
-            : `<div class="empty"><b>Belum ada apartemen aktif</b><span>${sel.status === 'selesai' ? 'Batch ini sudah selesai.' : 'Batch ini belum dimulai.'}</span>
-              ${sel.status === 'direncanakan' && CH.auth.can('budidaya.batch', 'E') ? '<button class="btn btn--primary" data-start>Mulai batch</button>' : ''}</div>`}
+            : `<div class="empty"><b>Belum ada apartemen aktif</b><span>${!sel ? 'Belum ada batch. Buat batch pertama untuk mulai budidaya.' : sel.status === 'selesai' ? 'Batch ini sudah selesai.' : 'Batch ini belum dimulai.'}</span>
+              ${sel?.status === 'direncanakan' && CH.auth.can('budidaya.batch', 'E') ? '<button class="btn btn--primary" data-start>Mulai batch</button>' : ''}</div>`}
         </div></div>`;
       root.querySelector('[data-new]')?.addEventListener('click', (e) => openWizard(e.currentTarget));
       root.querySelector('[data-start]')?.addEventListener('click', (e) => openStart(sel, e.currentTarget));

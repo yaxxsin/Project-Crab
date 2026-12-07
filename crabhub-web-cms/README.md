@@ -1,68 +1,39 @@
-# CodeIgniter 4 Application Starter
+# CrabHub Web CMS
 
-## What is CodeIgniter?
+Dashboard owner & manajer CrabHub (budidaya kepiting bakau): CodeIgniter 4.7 (PHP 8.2) + PostgreSQL 16.
+Spesifikasi: `../prd.md` (PRD/LLD/ERD). Rencana & realisasi per fase: `../docs/plans/`.
 
-CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.
-More information can be found at the [official site](https://codeigniter.com).
+## Jalankan (dev)
 
-This repository holds a composer-installable app starter.
-It has been built from the
-[development repository](https://github.com/codeigniter4/CodeIgniter4).
+```sh
+cp .env.example .env                 # sekali; isi sesuai komentar di dalamnya
+docker compose up -d --build         # app http://127.0.0.1:8080, Postgres di 127.0.0.1:5433
+docker compose exec -u www-data app sh -c 'php spark migrate --all && php spark db:seed DevSeeder'
+docker compose watch --no-up         # biarkan berjalan selama mengedit kode
+```
 
-More information about the plans for version 4 can be found in [CodeIgniter 4](https://forum.codeigniter.com/forumdisplay.php?fid=28) on the forums.
+Kode disalin ke dalam image (vendor dipasang saat build), bukan di-bind-mount: dari drive Windows tiap request
+butuh 1–3 detik, dari filesystem container ~0,03 detik. Selama `watch` berjalan, tiap file yang diubah tersinkron
+ke container dalam ~1 detik; perubahan `composer.lock` atau `Dockerfile` membangun ulang image. Edit yang dibuat
+saat `watch` mati baru masuk setelah `docker compose up -d --build`. Log & cache (`writable/`) hanya ada di container:
+`docker compose exec app tail -f writable/logs/log-<tanggal>.log`.
 
-You can read the [user guide](https://codeigniter.com/user_guide/)
-corresponding to the latest version of the framework.
+Login: di mode `development` halaman login punya tombol isi-otomatis akun contoh DevSeeder (owner, manajer, pekerja).
+Reset data dev: `php spark migrate:refresh --all -f && php spark db:seed DevSeeder` di dalam container.
 
-## Installation & updates
+## Tes
 
-`composer create-project codeigniter4/appstarter` then `composer update` whenever
-there is a new release of the framework.
+```sh
+docker compose exec -u www-data app vendor/bin/phpunit --no-coverage
+```
 
-When updating, check the release notes to see if there are any changes you might need to apply
-to your `app` folder. The affected files can be copied or merged from
-`vendor/codeigniter4/framework/app`.
+`-u www-data` (juga untuk `spark`): file log/cache yang dibuat root tidak bisa ditulis Apache.
 
-## Setup
+Tes DB memakai database terpisah `crab_erp_test` (dibuat `docker/initdb/02-test-db.sh` saat volume Postgres pertama kali dibuat).
 
-Copy `env` to `.env` and tailor for your app, specifically the baseURL
-and any database settings.
+## Struktur
 
-## Important Change with index.php
-
-`index.php` is no longer in the root of the project! It has been moved inside the *public* folder,
-for better security and separation of components.
-
-This means that you should configure your web server to "point" to your project's *public* folder, and
-not to the project root. A better practice would be to configure a virtual host to point there. A poor practice would be to point your web server to the project root and expect to enter *public/...*, as the rest of your logic and the
-framework are exposed.
-
-**Please** read the user guide for a better explanation of how CI4 works!
-
-## Repository Management
-
-We use GitHub issues, in our main repository, to track **BUGS** and to track approved **DEVELOPMENT** work packages.
-We use our [forum](http://forum.codeigniter.com) to provide SUPPORT and to discuss
-FEATURE REQUESTS.
-
-This repository is a "distribution" one, built by our release preparation script.
-Problems with it can be raised on our forum, or as issues in the main repository.
-
-## Server Requirements
-
-PHP version 8.1 or higher is required, with the following extensions installed:
-
-- [intl](http://php.net/manual/en/intl.requirements.php)
-- [mbstring](http://php.net/manual/en/mbstring.installation.php)
-
-> [!WARNING]
-> - The end of life date for PHP 7.4 was November 28, 2022.
-> - The end of life date for PHP 8.0 was November 26, 2023.
-> - If you are still using PHP 7.4 or 8.0, you should upgrade immediately.
-> - The end of life date for PHP 8.1 will be December 31, 2025.
-
-Additionally, make sure that the following extensions are enabled in your PHP:
-
-- json (enabled by default - don't turn it off)
-- [mysqlnd](http://php.net/manual/en/mysqlnd.install.php) if you plan to use MySQL
-- [libcurl](http://php.net/manual/en/curl.requirements.php) if you plan to use the HTTP\CURLRequest library
+- `app/Controllers/Crab/` halaman; `app/Controllers/Crab/Ajax/` data JSON `/crab/ajax/<halaman>` dan aksi tulis.
+- `app/Services/Crab/` aturan bisnis per tambak (semua query difilter `company_id`/`site_id` sesi).
+- `app/Filters/` login (`WebAuthFilter`) dan hak menu per metode HTTP (`MenuAccessFilter`).
+- `public/assets/crab/` CSS & JS per halaman (tanpa framework/bundler).

@@ -1,11 +1,16 @@
-# DEV ONLY: bind-mount source & DB port di localhost. Produksi pakai docker-compose.prod.yml (LLD §4.1).
+# DEV ONLY: DB port di localhost. Produksi pakai docker-compose.prod.yml (LLD §4.1).
+# Kode disalin ke image (bind mount dari drive Windows membuat tiap request 1–3 detik).
+# Jalankan `docker compose up -d --build` lalu biarkan `docker compose watch --no-up` berjalan: tiap edit tersinkron ~1 detik.
 services:
   app:
     build: .
-    # bind-mount Windows masuk sebagai root; writable/ harus milik www-data
-    command: sh -c "chown -R www-data:www-data writable && exec apache2-foreground"
     ports: ["127.0.0.1:8080:80"]
-    volumes: [".:/var/www/html"]
+    volumes: ["./.env:/var/www/html/.env:ro"] # satu file kecil; .env tidak masuk image
+    develop:
+      watch: # mengikuti .dockerignore (vendor/, build/, writable/ tidak disinkron)
+        - { action: sync, path: ., target: /var/www/html }
+        - { action: rebuild, path: composer.lock }
+        - { action: rebuild, path: Dockerfile }
     depends_on:
       db: { condition: service_healthy }
   db:

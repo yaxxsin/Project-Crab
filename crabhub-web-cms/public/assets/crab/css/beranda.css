@@ -41,13 +41,3 @@ button.dot:hover { transform: scale(1.25); outline: 2px solid var(--text); outli
 .feed-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-3); }
 .feed-footer b { color: var(--text); font-size: 14px; }
 
-.donut { width: 160px; height: 160px; flex: none; transform: rotate(-90deg); }
-.donut-arc { fill: none; stroke-width: 22; }
-.donut-c1 { stroke: var(--cat-1); background: var(--cat-1); }
-.donut-c2 { stroke: var(--cat-2); background: var(--cat-2); }
-.donut-c3 { stroke: var(--cat-3); background: var(--cat-3); }
-.donut-center { transform: rotate(90deg); transform-origin: 80px 80px; fill: var(--text); font-family: var(--font-display); font-size: 16px; font-weight: 700; }
-.donut-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; flex: 1; }
-.donut-legend li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-.donut-legend b { margin-left: auto; font-variant-numeric: tabular-nums; }
-.donut-dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }

@@ -27,7 +27,6 @@ $subpages = array_map(static fn (array $tabs): array => array_filter($tabs, $can
 <html lang="id" data-theme="light">
 <head>
   <?= view('partials/head', ['title' => $title, 'css' => array_unique(['shell', 'beranda', $page])]) ?>
-  <link rel="stylesheet" href="<?= asset('assets/vendor/datatables/datatables.min.css') ?>">
 </head>
 <body>
   <?= view('partials/icons') ?>
@@ -35,7 +34,7 @@ $subpages = array_map(static fn (array $tabs): array => array_filter($tabs, $can
 
   <div class="app">
     <aside id="sidebar" aria-label="Navigasi utama">
-      <?= view('partials/brand') ?>
+      <?= view('partials/brand', ['sub' => $user['farm']]) ?>
       <nav>
         <?php foreach ($nav as $slug => [$label, $icon]): ?>
         <a href="<?= site_url($slug) ?>" data-page="<?= $slug ?>" aria-label="<?= $label ?>"<?= $slug === $menu ? ' aria-current="page"' : '' ?>><svg class="icon"><use href="#<?= $icon ?>"/></svg><span><?= $label ?></span><?php if ($slug === 'catatan'): ?><em class="nav-badge" id="catatanBadge" hidden></em><?php endif ?></a>
@@ -68,9 +67,6 @@ $subpages = array_map(static fn (array $tabs): array => array_filter($tabs, $can
         <?php foreach ($subpages[$menu] as $uri => $label): ?><a class="tab" href="<?= site_url($uri) ?>"<?= $uri === $here ? ' aria-current="page"' : '' ?>><?= esc($label) ?></a><?php endforeach ?>
       </nav>
       <?php endif ?>
-      <?php if (in_array($page, ['catatan', 'analitik'], true)): /* K-10: halaman ini belum memakai data tambak */ ?>
-      <div class="alert alert--amber sample-ribbon" role="note"><b>Data contoh</b><span>Isi halaman ini belum diambil dari data tambak Anda.</span></div>
-      <?php endif ?>
       <main id="view" tabindex="-1" data-page="<?= $page ?>"><?= $this->renderSection('content') ?></main>
     </div>
   </div>
@@ -94,12 +90,9 @@ $subpages = array_map(static fn (array $tabs): array => array_filter($tabs, $can
   <div id="toast" role="status" aria-live="polite"></div>
 
   <?php $js = static fn ($v): string => json_encode($v, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); // aman di dalam <script> ?>
-  <script>window.CH = { baseUrl: <?= $js(rtrim(base_url(), '/')) ?>, user: <?= $js(['id' => $user['user_id'], 'role' => $user['role'], 'name' => $user['name'], 'rights' => \App\Libraries\MenuAccess::rights($user['role'])]) ?>, pages: {}, ui: {} };</script>
-  <script src="<?= asset('assets/vendor/jquery/jquery.min.js') ?>"></script>
-  <script src="<?= asset('assets/vendor/datatables/datatables.min.js') ?>"></script>
+  <script>window.CH = { baseUrl: <?= $js(rtrim(base_url(), '/')) ?>, user: <?= $js(['id' => $user['user_id'], 'role' => $user['role'], 'name' => $user['name'], 'rights' => \App\Libraries\MenuAccess::rights($user['role'])]) ?>, quarantineRatio: <?= $js($user['quarantineRatio']) ?>, pages: {}, ui: {} };</script>
   <script src="<?= asset('assets/crab/js/core.js') ?>"></script>
   <script src="<?= asset('assets/crab/js/charts.js') ?>"></script>
-  <script src="<?= asset('assets/crab/js/trend-data.js') ?>"></script>
   <script src="<?= asset('assets/crab/js/data.js') ?>"></script>
   <?php /* beranda.js memuat drawer apartemen yang dipakai pencarian topbar & Budidaya, jadi dimuat di semua halaman. */ ?>
   <script src="<?= asset('assets/crab/js/beranda.js') ?>"></script>

@@ -352,10 +352,11 @@ final class PageData
             'date'  => substr($p['transaction_date'], 0, 10),
             'item'  => $p['item_name'],
             'qty'   => (float) $p['transaction_qty'],
+            'unit'  => strtolower($p['uom_code']),
             'price' => (float) $p['unit_cost'],
             'note'  => $p['remarks'] ?? '',
         ], $this->db->query(
-            "SELECT t.doc_num, t.transaction_date, i.item_name, t.transaction_qty, t.unit_cost, t.remarks
+            "SELECT t.doc_num, t.transaction_date, i.item_name, t.transaction_qty, t.uom_code, t.unit_cost, t.remarks
              FROM mtl_inventory_transactions t JOIN mtl_items_all i ON i.item_id = t.item_id
              WHERE t.company_id = ? AND t.site_id = ? AND t.transaction_type = 'RECEIPT' AND i.item_category = 'FEED'
              ORDER BY t.transaction_date DESC, t.transaction_id DESC LIMIT 6",

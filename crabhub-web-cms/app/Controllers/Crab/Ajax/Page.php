@@ -15,23 +15,17 @@ class Page extends BaseController
     private const PAGES = [
         'beranda'      => ['batches', 'apartments', 'alerts', 'tasksToday', 'feedStock', 'weightTrend'],
         'budidaya'     => ['batches', 'apartments'],
-        'pakan'        => ['batches', 'feedStock', 'purchases'],
-        'analitik'     => ['batches', 'apartments', 'costs'],
-        'catatan'      => ['batches', 'conflicts', 'photos', 'activity'],
+        'pakan'        => ['feedStock', 'purchases'], // stok gudang tambak, tidak per batch
+        'analitik'     => ['batches'], // isi menunggu modul analitik (Fase 3 produk)
+        'catatan'      => ['batches'], // isi menunggu sinkron aplikasi lapangan (plan mobile)
         'profil'       => ['farm', 'thresholds', 'workers', 'apartments'], // apartments: daftar rak untuk penugasan pekerja
         'rak'          => ['batches', 'apartments', 'workers', 'racks', 'lastBoxNo'],
-        'penyesuaian'  => ['batches', 'feedStock', 'stockAdjustments'],
+        'penyesuaian'  => ['feedStock', 'stockAdjustments'],
         'input-manual' => ['batches', 'apartments', 'manualEntries', 'thresholds'],
         'peran'        => ['workers', 'responsibilities', 'menus'],
     ];
 
-    /** K-10: Catatan & Analitik masih data contoh (pita "Data contoh"); batch tetap dari DB supaya pilihan topbar cocok. */
-    private const SAMPLE = [
-        'catatan'  => ['conflicts', 'photos', 'activity'],
-        'analitik' => ['apartments', 'costs'],
-    ];
-
-    /** Topbar: pilihan batch + notifikasi; sidebar: jumlah entri sinkron yang perlu ditinjau (0 sampai Catatan memakai DB, K-10). */
+    /** Topbar: pilihan batch + notifikasi; sidebar: jumlah entri sinkron yang perlu ditinjau (0 sampai sinkron aplikasi lapangan ada). */
     public function shell()
     {
         $data = $this->pageData();
@@ -55,12 +49,10 @@ class Page extends BaseController
 
     public function show(string $page)
     {
-        $data   = $this->pageData();
-        $sample = self::SAMPLE[$page] ?? [];
-        $stub   = $sample === [] ? [] : json_decode(file_get_contents(APPPATH . 'Data/stub/data.json'), true);
-        $out    = [];
+        $data = $this->pageData();
+        $out  = [];
         foreach (self::PAGES[$page] as $key) {
-            $out[$key] = in_array($key, $sample, true) ? $stub[$key] : $data->get($key);
+            $out[$key] = $data->get($key);
         }
 
         return $this->response->setJSON($out);

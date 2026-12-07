@@ -95,7 +95,7 @@ final class WebAuthTest extends CIUnitTestCase
         $this->login('Hendra@MuaraSari.id ')->assertRedirectTo('/beranda');
 
         $user = session('user');
-        $this->assertSame(['HENDRA', 'owner', 'Owner', 'HW', 'PT104', 'MUARASARI'], [$user['user_id'], $user['role'], $user['roleLabel'], $user['initials'], $user['company_id'], $user['site_id']]);
+        $this->assertSame(['HENDRA', 'owner', 'Owner', 'HW', 'PT104', 'MUARASARI', 'Muara Sari', 0.1], [$user['user_id'], $user['role'], $user['roleLabel'], $user['initials'], $user['company_id'], $user['site_id'], $user['farm'], $user['quarantineRatio']]);
         $this->assertNotNull($this->db->table('fnd_user')->where('user_id', 'HENDRA')->get()->getRow()->last_login_at);
     }
 
@@ -200,14 +200,14 @@ final class WebAuthTest extends CIUnitTestCase
     {
         yield 'beranda' => ['beranda', ['batches', 'apartments', 'alerts', 'tasksToday', 'feedStock', 'weightTrend']];
         yield 'budidaya' => ['budidaya', ['batches', 'apartments']];
-        yield 'pakan' => ['pakan', ['batches', 'feedStock', 'purchases']];
-        yield 'analitik' => ['analitik', ['batches', 'apartments', 'costs']];
-        yield 'catatan' => ['catatan', ['batches', 'conflicts', 'photos', 'activity']];
+        yield 'pakan' => ['pakan', ['feedStock', 'purchases']];
+        yield 'analitik' => ['analitik', ['batches']];
+        yield 'catatan' => ['catatan', ['batches']];
         yield 'profil' => ['profil', ['farm', 'thresholds', 'workers', 'apartments']];
         yield 'shell' => ['shell', ['batches', 'alerts', 'pendingReviews']];
         yield 'apartments' => ['apartments', ['apartments']];
         yield 'rak' => ['rak', ['batches', 'apartments', 'workers', 'racks', 'lastBoxNo']];
-        yield 'penyesuaian' => ['penyesuaian', ['batches', 'feedStock', 'stockAdjustments']];
+        yield 'penyesuaian' => ['penyesuaian', ['feedStock', 'stockAdjustments']];
         yield 'input-manual' => ['input-manual', ['batches', 'apartments', 'manualEntries', 'thresholds']];
         yield 'peran' => ['peran', ['workers', 'responsibilities', 'menus']];
     }

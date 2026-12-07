@@ -12,22 +12,20 @@
     const a = data.apartments.find((x) => x.code === code);
     if (!a) return CH.ui.toast('Apartemen tidak ditemukan');
     const filled = a.status !== 'kosong';
+    const batch = data.batches.find((b) => b.id === CH.store.batchId);
     const cell = (k, v) => `<div class="detail-cell"><span>${k}</span><b>${v}</b></div>`;
     const body = `
       <div class="row row--between"><div><p class="eyebrow">Rak ${esc(a.rack)} · ${esc(CH.store.batchId)}</p><h3 class="drawer-code mono">${esc(a.code)}</h3></div>${CH.ui.statusPill(a.status)}</div>
       <div class="detail-grid">
         ${cell('Bobot terakhir', fmt.g(a.weightG))}
-        ${cell('Hari pembesaran', filled ? 'Hari ke-' + esc(a.day) + ' / 30' : '—')}
+        ${cell('Hari pembesaran', filled ? 'Hari ke-' + esc(a.day) + (batch ? ' / ' + esc(batch.totalDays) : '') : '—')}
         ${cell('Pakan terakhir', esc(a.lastFeed || '—'))}
         ${cell('Cek air terakhir', esc(a.lastWaterCheck || '—'))}
       </div>
-      <div class="section-head" style="margin-top:20px"><h2>Tren bobot</h2><span class="count">${filled ? 'Hari 0–' + esc(a.day) : ''}</span></div>
-      ${filled ? CH.charts.boxTrend(a.code, +a.weightG, +a.day) :'<div class="empty"><span>Apartemen kosong — belum ada data bobot.</span></div>'}
       <div class="modal-actions">${filled
         ? (CH.auth.can('budidaya.batch', 'E') ? `<button class="btn btn--danger" data-act="move">${a.rack === CH.QUARANTINE ? 'Kembalikan ke rak' : 'Pindah ke karantina'}</button>` : '')
         : (CH.auth.can('budidaya.rak', 'D') ? '<button class="btn btn--danger" data-act="delete">Hapus box</button>' : '')}</div>`;
     const el = CH.ui.drawer.open('Detail apartemen', body, trigger);
-    CH.charts.fit(el);
     el.onclick = (e) => {
       const b = e.target.closest('[data-act]');
       if (!b) return;
@@ -58,7 +56,7 @@
       <div class="card col-3 kpi"><span class="kpi__label">Apartemen terisi</span><span class="kpi__value">${occupied} <small>/ ${apts.length}</small></span><span class="kpi__note">Karantina ${quarantine.filter((a) => a.status !== 'kosong').length} / ${quarantine.length} terisi</span></div>
       <div class="card col-3 kpi"><span class="kpi__label">Survival Rate</span><span class="kpi__value">${batch && batch.sr != null ? fmt.pct(batch.sr) : '—'}</span><span class="kpi__note good">Target ≥ 90%</span></div>
       <div class="card col-3 kpi"><span class="kpi__label">FCR</span><span class="kpi__value">—</span><span class="kpi__note">Dihitung saat panen · target 2,0–2,8</span></div>
-      <div class="card col-3 kpi"><span class="kpi__label">Siap panen</span><span class="kpi__value">${ready} <small>box</small></span><span class="kpi__note bad">Mulai hari ke-30</span></div>`;
+      <div class="card col-3 kpi"><span class="kpi__label">Siap panen</span><span class="kpi__value">${ready} <small>box</small></span><span class="kpi__note bad">${batch ? 'Mulai hari ke-' + esc(batch.totalDays) : ''}</span></div>`;
   }
 
   function carapace() {
@@ -66,7 +64,7 @@
     const racks = rackIds.map((r) => {
       const inRack = data.apartments.filter((a) => a.rack === r);
       const dots = inRack
-        .map((a) => `<button class="dot dot--${esc(slug(a.status))}" tabindex="${a.code === 'AP-0001' ? 0 : -1}" data-code="${esc(a.code)}" aria-label="${esc(a.code)}, ${STATUS_LABEL[a.status]}" title="${esc(a.code)} · ${STATUS_LABEL[a.status]}"></button>`).join('');
+        .map((a, i) => `<button class="dot dot--${esc(slug(a.status))}" tabindex="${i ? -1 : 0}" data-code="${esc(a.code)}" aria-label="${esc(a.code)}, ${STATUS_LABEL[a.status]}" title="${esc(a.code)} · ${STATUS_LABEL[a.status]}"></button>`).join('');
       return `<div class="rack${r === CH.QUARANTINE ? ' rack--karantina' : ''}"><div class="rack__head"><b>Rak ${esc(r)}</b><span class="mono">${inRack.length} box</span></div><div class="rack__dots">${dots}</div></div>`;
     }).join('');
     const n = (s) => data.apartments.filter((a) => a.status === s).length;
@@ -96,7 +94,7 @@
     const rows = items.map((f) => {
       const daysLeft = f.dailyUsage > 0 ? Math.floor(f.stock / f.dailyUsage) + ' hari' : '—';
       const low = f.stock <= f.minStock;
-      const pct = Math.min(100, (f.stock / (f.minStock * 3)) * 100);
+      const pct = CH.feedPct(f);
       return `<div class="feed-row">
         <div class="feed-info"><b>${esc(f.name)}</b><span class="feed-meta">${fmt.num(f.stock)} ${esc(f.unit)} · ${fmt.idr(f.price)}/${esc(f.unit)}</span></div>
         <div class="feed-bar-wrap"><div class="feed-bar ${low ? 'feed-bar--low' : ''}" style="width:${pct}%"></div></div>
@@ -131,11 +129,12 @@
   }
 
   CH.router.register('beranda', {
+    needsBatch: true,
     render(root) {
       const batch = data.batches.find((b) => b.id === CH.store.batchId);
       if (batch.status !== 'berjalan') {
         const note = batch.status === 'selesai' ? 'Batch ini sudah selesai. Lihat hasil akhirnya di menu Analitik.' : 'Batch ini belum dimulai. Atur apartemen dan jadwalnya di menu Budidaya.';
-        root.innerHTML = `<div class="grid"><div class="card col-12 kpi"><span class="kpi__label">${esc(batch.id)} · ${esc(batch.name)}</span><span class="kpi__value">${esc(batch.apartments)} <small>apartemen · ${esc(batch.status)}</small></span>${batch.sr ? `<span class="kpi__note good">Survival Rate ${fmt.pct(batch.sr)}</span>` : ''}</div><div class="card col-12 empty"><b>Tidak ada data harian</b><span>${note}</span></div></div>`;
+        root.innerHTML = `<div class="grid"><div class="card col-12 kpi"><span class="kpi__label">${esc(batch.id)} · ${esc(batch.name)}</span><span class="kpi__value">${esc(batch.apartments)} <small>apartemen · ${esc(batch.status)}</small></span>${batch.sr != null ? `<span class="kpi__note good">Survival Rate ${fmt.pct(batch.sr)}</span>` : ''}</div><div class="card col-12 empty"><b>Tidak ada data harian</b><span>${note}</span></div></div>`;
         return;
       }
       root.innerHTML = `<div class="grid">${kpis()}${carapace()}${alerts()}${feedStock()}${trend(batch)}${compliance()}</div>`;

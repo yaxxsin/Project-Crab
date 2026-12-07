@@ -1,7 +1,0 @@
-/* CrabHub desktop — Profil */
-.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-bottom: 14px; }
-.chip--sm { min-height: 36px; min-width: 40px; padding: 0 10px; }
-.chip:disabled { opacity: .45; cursor: not-allowed; }
-.table tr.is-inactive td { color: var(--text-3); }
-.table tr.is-inactive b { font-weight: 500; }
-@media (max-width: 1099px) { .form-grid { grid-template-columns: 1fr; } }

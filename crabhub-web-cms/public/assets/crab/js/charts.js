@@ -6,9 +6,6 @@ CH.charts = (function () {
   const num = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
   const PAD = { l: 46, r: 16, t: 22, b: 26 };
 
-  /** Ubah nilai harian (indeks = hari) menjadi titik [hari, nilai]. */
-  const daily = (values, startDay = 0) => values.map((v, i) => [startDay + i, v]);
-
   /**
    * Grafik garis. series: [{name, points:[[x,y]], muted}] — seri tanpa muted adalah seri utama.
    * opts: {width,height,min,max,step,xMax,xTicks,band:[lo,hi],unit,label}. Mengembalikan string HTML.
@@ -49,49 +46,6 @@ CH.charts = (function () {
     const meta = esc(JSON.stringify({ series, unit, W, H, xMin, xMax, min: opts.min, max: opts.max, xs }));
 
     return `<div class="chart-wrap" data-chart="${meta}"><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(opts.label || 'Grafik garis')}">${grid}${band}${paths}${ticks}<g class="chart-hover"></g></svg><div class="chart-tip" hidden></div>${legend}${table}</div>`;
-  }
-
-  /** Bobot satu box: sampel tiap 3 hari, naik tidak rata, titik terakhir sama dengan bobot terbaru. */
-  function boxPoints(code, weight, day) {
-    if (!day) return [[0, weight]];
-    let seed = 0;
-    for (const c of code) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
-    const start = Math.min(42, weight * 0.6);
-    const points = [];
-    for (let d = 0; d < day; d += 3) {
-      seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
-      points.push([d, Math.round(start + (weight - start) * Math.pow(d / day, 1.1) + ((seed >>> 16) % 7) - 3)]);
-    }
-    points.push([day, weight]);
-    return points;
-  }
-
-  /** Grafik ringkas riwayat bobot satu box. */
-  function boxTrend(code, weight, day) {
-    const step = weight * 1.25 > 150 ? 100 : 50; // tick selalu angka bulat
-    const max = Math.ceil((weight * 1.25) / step) * step;
-    const xMax = Math.max(day, 1);
-    return line([{ name: 'Bobot', points: boxPoints(code, weight, day) }], {
-      width: 360, height: 150, min: 0, max, step, xMax,
-      xTicks: [...new Set([0, Math.round(xMax / 2), xMax])], unit: ' g',
-      label: `Tren bobot apartemen ${code}, sekarang ${weight} gram pada hari ke-${day}`
-    });
-  }
-
-  /** Donat. parts: [{label,value,cls}] (cls: 'c1'|'c2'|'c3'). Mengembalikan {svg, legend}. */
-  function donut(parts, centerText) {
-    const total = parts.reduce((s, p) => s + p.value, 0) || 1;
-    const R = 62, C = 2 * Math.PI * R, GAP = 2;
-    let off = 0;
-    const arcs = parts.map((p) => {
-      const len = (p.value / total) * C;
-      const el = `<circle class="donut-arc donut-${p.cls}" cx="80" cy="80" r="${R}" stroke-dasharray="${(len - GAP).toFixed(2)} ${(C - len + GAP).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"><title>${esc(p.label)}: ${Math.round((p.value / total) * 100)}%</title></circle>`;
-      off += len;
-      return el;
-    }).join('');
-    const svg = `<svg class="donut" viewBox="0 0 160 160" role="img" aria-label="Rincian biaya">${arcs}<text class="donut-center" x="80" y="86" text-anchor="middle">${esc(centerText || '')}</text></svg>`;
-    const legend = parts.map((p) => `<li><i class="donut-dot donut-${p.cls}"></i><span>${esc(p.label)}</span><b>${Math.round((p.value / total) * 100)}%</b></li>`).join('');
-    return { svg, legend: `<ul class="donut-legend">${legend}</ul>` };
   }
 
   /** Jaga ukuran teks dan titik tetap sama di layar berapa pun skala SVG. */
@@ -188,5 +142,5 @@ CH.charts = (function () {
     show(wrap, xs[Math.max(0, Math.min(xs.length - 1, i))]);
   });
 
-  return { line, daily, boxTrend, donut, fit };
+  return { line, fit };
 })();
