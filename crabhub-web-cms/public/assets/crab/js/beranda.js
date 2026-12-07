@@ -111,14 +111,23 @@
       <div class="feed-footer"><span>Nilai total stok</span><b>${fmt.idr(totalValue)}</b></div></div>`;
   }
 
-  function trend() {
-    const { weight, totalDays } = CRAB_TREND;
-    const now = weight.current[weight.current.length - 1];
-    const svg = CH.charts.line([
-      { name: 'Batch ini', points: CH.charts.daily(weight.current) },
-      { name: 'Batch Desember', points: CH.charts.daily(weight.previous), muted: true }
-    ], { unit: ' g', min: 0, max: 200, step: 50, xMax: totalDays, xTicks: [0, 6, 12, 18, 24, 30], label: `Bobot rata-rata harian, ${weight.current[0]} gram naik ke ${now} gram pada hari ke-18, lebih tinggi dari batch Desember` });
-    return `<div class="card col-6"><div class="section-head"><h2>Tren bobot harian</h2><span class="pill pill--success"><svg class="icon"><use href="#i-up"/></svg>+${now - weight.current[weight.current.length - 8]} g · 7 hari</span></div><p class="kpi__label">Rata-rata bobot kepiting · <b>data contoh</b></p><p class="kpi__value" style="margin-bottom:8px">${now} <small>g / ekor</small></p>${svg}</div>`;
+  /** Rata-rata bobot sampel per hari batch dari server (data.weightTrend: [[hari, gram]]). */
+  function trend(batch) {
+    const pts = data.weightTrend;
+    if (!pts.length) return '<div class="card col-6 empty"><b>Belum ada sampel bobot</b><span>Tren bobot tampil setelah bobot sampel dicatat di Input manual atau aplikasi lapangan.</span></div>';
+    const [firstDay, first] = pts[0];
+    const [lastDay, now] = pts[pts.length - 1];
+    const week = pts.slice().reverse().find((p) => p[0] <= lastDay - 7); // titik terdekat ≥ 7 hari sebelumnya
+    const diff = week ? now - week[1] : null;
+    const max = Math.max(50, Math.ceil((Math.max(...pts.map((p) => p[1])) * 1.2) / 50) * 50);
+    const svg = CH.charts.line([{ name: 'Batch ini', points: pts }], {
+      unit: ' g', min: 0, max, step: 50, xMax: batch.totalDays, xTicks: [0, 1, 2, 3, 4, 5].map((i) => Math.round((batch.totalDays * i) / 5)),
+      label: `Bobot rata-rata sampel harian, ${fmt.num(first)} gram pada hari ke-${firstDay} menjadi ${fmt.num(now)} gram pada hari ke-${lastDay}`
+    });
+    const pill = diff === null ? '' : diff >= 0
+      ? `<span class="pill pill--success"><svg class="icon"><use href="#i-up"/></svg>+${fmt.num(diff)} g · 7 hari</span>`
+      : `<span class="pill pill--danger">${fmt.num(diff)} g · 7 hari</span>`;
+    return `<div class="card col-6"><div class="section-head"><h2>Tren bobot harian</h2>${pill}</div><p class="kpi__label">Rata-rata bobot sampel · hari ke-${lastDay}</p><p class="kpi__value" style="margin-bottom:8px">${fmt.num(now)} <small>g / ekor</small></p>${svg}</div>`;
   }
 
   CH.router.register('beranda', {
@@ -129,7 +138,7 @@
         root.innerHTML = `<div class="grid"><div class="card col-12 kpi"><span class="kpi__label">${esc(batch.id)} · ${esc(batch.name)}</span><span class="kpi__value">${esc(batch.apartments)} <small>apartemen · ${esc(batch.status)}</small></span>${batch.sr ? `<span class="kpi__note good">Survival Rate ${fmt.pct(batch.sr)}</span>` : ''}</div><div class="card col-12 empty"><b>Tidak ada data harian</b><span>${note}</span></div></div>`;
         return;
       }
-      root.innerHTML = `<div class="grid">${kpis()}${carapace()}${alerts()}${feedStock()}${trend()}${compliance()}</div>`;
+      root.innerHTML = `<div class="grid">${kpis()}${carapace()}${alerts()}${feedStock()}${trend(batch)}${compliance()}</div>`;
       root.firstElementChild.addEventListener('keydown', (e) => {
         const dot = e.target.closest('.dot[data-code]');
         const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 15, ArrowUp: -15 }[e.key];
