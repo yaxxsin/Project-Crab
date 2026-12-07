@@ -36,6 +36,7 @@ final class SchemaTest extends CIUnitTestCase
         if ($this->db->transDepth > 0) {
             $this->db->transRollback();
         }
+        $this->db->resetTransStatus(); // transStrict: kegagalan yang disengaja jangan membatalkan transaksi tes berikutnya
         parent::tearDown();
     }
 
@@ -67,6 +68,13 @@ final class SchemaTest extends CIUnitTestCase
             "SELECT count(*) FROM crab_apartments a WHERE (a.apartment_status IN ('OCCUPIED', 'QUARANTINE'))
              <> EXISTS (SELECT 1 FROM crab_cycles c WHERE c.apartment_id = a.apartment_id AND c.cycle_status IN ('GROWING', 'READY_HARVEST'))",
         ));
+    }
+
+    /** ERD §1: timestamp disimpan dalam zona waktu aplikasi; CURRENT_TIMESTAMP DB = date() PHP. */
+    public function testDbSessionUsesAppTimezone(): void
+    {
+        $this->assertSame(config('App')->appTimezone, $this->scalar("SELECT current_setting('TimeZone')"));
+        $this->assertSame(date('Y-m-d H:i'), substr((string) $this->scalar('SELECT LOCALTIMESTAMP(0)::text'), 0, 16));
     }
 
     public function testOneCrabPerBox(): void

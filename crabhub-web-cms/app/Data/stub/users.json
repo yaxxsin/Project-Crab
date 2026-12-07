@@ -1,5 +1,0 @@
-[
-  { "email": "hendra@muarasari.id", "name": "Hendra Wijaya", "initials": "HW", "role": "owner", "roleLabel": "Owner" },
-  { "email": "nadia@muarasari.id", "name": "Nadia Rahman", "initials": "NR", "role": "manager", "roleLabel": "Manajer" },
-  { "email": "rudi@muarasari.id", "name": "Rudi Hartono", "initials": "RH", "role": "worker", "roleLabel": "Pekerja" }
-]

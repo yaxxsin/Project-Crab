@@ -2,21 +2,14 @@
 
 namespace App\Libraries;
 
+use App\Services\UserAuth;
+
 /**
- * Hak akses menu web per peran (PRD §3: responsibility CRAB_OWNER / CRAB_MANAGER / CRAB_WORKER, flag R/I/E/D per menu).
- * Dipakai MenuAccessFilter (server) dan layout (sidebar/tab), sehingga UI dan server selalu sama.
- *
- * shortcut: hak dibaca dari app/Data/stub/page-peran.json (data contoh halaman Peran & akses);
- * ganti dengan query fnd_resp_groups + fnd_resp_role saat backend ada.
+ * Hak akses menu web per peran (PRD §3: responsibility CRAB_OWNER / CRAB_MANAGER / CRAB_WORKER, flag R/I/E/D per menu),
+ * dibaca dari fnd_resp_role. Dipakai MenuAccessFilter (server) dan layout (sidebar/tab), sehingga UI dan server selalu sama.
  */
 class MenuAccess
 {
-    /** Peran sesi web => responsibility. */
-    private const RESPONSIBILITY = [
-        'owner'   => 'CRAB_OWNER',
-        'manager' => 'CRAB_MANAGER',
-        'worker'  => 'CRAB_WORKER',
-    ];
 
     /** Id halaman (data-page / segmen /crab/ajax/<id>) => id menu fnd_menu. */
     private const PAGE_MENU = [
@@ -40,17 +33,33 @@ class MenuAccess
         'profil/peran'         => 'peran',
     ];
 
-    private static ?array $rights = null;
+    /** @var array<string, array<string, string>> per responsibility, sekali per request */
+    private static array $rights = [];
 
-    /** Hak menu untuk peran: ['beranda' => 'RIED', ...]; kosong bila peran tidak dikenal. */
+    /** Hak menu untuk peran: ['beranda' => 'RIED', ...]; kosong bila peran tidak dikenal. Menu tanpa flag tidak ikut. */
     public static function rights(?string $role): array
     {
-        if (self::$rights === null) {
-            $data         = json_decode(file_get_contents(APPPATH . 'Data/stub/page-peran.json'), true);
-            self::$rights = array_column($data['responsibilities'], 'rights', 'id');
+        $resp = array_search($role, UserAuth::ROLE, true);
+        if ($resp === false) {
+            return [];
         }
 
-        return self::$rights[self::RESPONSIBILITY[$role] ?? ''] ?? [];
+        return self::$rights[$resp] ??= array_column(db_connect()->query(
+            "SELECT r.menu_id || CASE WHEN r.sub_menu_id = '' THEN '' ELSE '.' || r.sub_menu_id END AS id,
+                    CASE WHEN r.flag_read THEN 'R' ELSE '' END || CASE WHEN r.flag_insert THEN 'I' ELSE '' END
+                 || CASE WHEN r.flag_edit THEN 'E' ELSE '' END || CASE WHEN r.flag_delete THEN 'D' ELSE '' END AS flags
+             FROM fnd_resp_role r JOIN fnd_menu m USING (app_id, menu_id, sub_menu_id)
+             WHERE r.responsibility_id = ? AND r.app_id = 'CRAB' AND m.enabled_flag
+               AND (r.flag_read OR r.flag_insert OR r.flag_edit OR r.flag_delete)
+             ORDER BY m.sort_order",
+            [$resp],
+        )->getResultArray(), 'flags', 'id');
+    }
+
+    /** Lupakan hak yang sudah dibaca (setelah matriks diubah, dan antar-tes). */
+    public static function forget(): void
+    {
+        self::$rights = [];
     }
 
     /** Boleh $flag (R/I/E/D) pada halaman $page? Halaman tanpa menu (shell, pencarian) cukup login. */

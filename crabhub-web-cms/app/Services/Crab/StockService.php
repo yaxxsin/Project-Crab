@@ -4,6 +4,7 @@ namespace App\Services\Crab;
 
 use CodeIgniter\Database\BaseConnection;
 use DomainException;
+use RuntimeException;
 
 /**
  * Posting ledger stok (PRD §8): satu baris mtl_inventory_transactions + saldo & harga rata-rata tertimbang di
@@ -78,9 +79,17 @@ final class StockService
             ]);
         }
 
-        $this->db->transComplete();
+        $this->commit();
 
         return $trxId;
+    }
+
+    /** transComplete() yang gagal (transStrict) membatalkan diam-diam: jadikan error. */
+    private function commit(): void
+    {
+        if (! $this->db->transComplete()) {
+            throw new RuntimeException('DB_TRANSACTION_FAILED');
+        }
     }
 
     /** Pindah stok antar gudang (mis. gudang tambak → gudang virtual batch) dengan harga rata-rata gudang asal. */
@@ -94,6 +103,6 @@ final class StockService
 
         $this->post(['warehouse_id' => $fromWarehouse, 'transaction_qty' => -$qty, 'transfer_warehouse_id' => $toWarehouse] + $base);
         $this->post(['warehouse_id' => $toWarehouse, 'transaction_qty' => $qty, 'unit_cost' => $cost, 'transfer_warehouse_id' => $fromWarehouse] + $base);
-        $this->db->transComplete();
+        $this->commit();
     }
 }
