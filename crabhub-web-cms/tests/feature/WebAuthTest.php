@@ -196,15 +196,15 @@ final class WebAuthTest extends CIUnitTestCase
     {
         yield 'beranda' => ['beranda', ['batches', 'apartments', 'alerts', 'tasksToday', 'feedStock']];
         yield 'budidaya' => ['budidaya', ['batches', 'apartments']];
-        yield 'pakan' => ['pakan', ['batches', 'feedStock']];
+        yield 'pakan' => ['pakan', ['batches', 'feedStock', 'purchases']];
         yield 'analitik' => ['analitik', ['batches', 'apartments', 'costs']];
         yield 'catatan' => ['catatan', ['batches', 'conflicts', 'photos', 'activity']];
-        yield 'profil' => ['profil', ['farm', 'workers', 'apartments']];
+        yield 'profil' => ['profil', ['farm', 'thresholds', 'workers', 'apartments']];
         yield 'shell' => ['shell', ['batches', 'alerts', 'pendingReviews']];
         yield 'apartments' => ['apartments', ['apartments']];
-        yield 'rak' => ['rak', ['batches', 'apartments', 'workers', 'racks']];
+        yield 'rak' => ['rak', ['batches', 'apartments', 'workers', 'racks', 'lastBoxNo']];
         yield 'penyesuaian' => ['penyesuaian', ['batches', 'feedStock', 'stockAdjustments']];
-        yield 'input-manual' => ['input-manual', ['batches', 'apartments', 'manualEntries']];
+        yield 'input-manual' => ['input-manual', ['batches', 'apartments', 'manualEntries', 'thresholds']];
         yield 'peran' => ['peran', ['workers', 'responsibilities', 'menus']];
     }
 
@@ -246,7 +246,8 @@ final class WebAuthTest extends CIUnitTestCase
         foreach (['/crab/ajax/analitik', '/crab/ajax/peran'] as $uri) {
             $result = $this->as('NADIA')->get($uri);
             $result->assertStatus(403);
-            $this->assertSame(['message'], array_keys(json_decode($result->getJSON(), true)), 'tidak ada data yang bocor');
+            $json = json_decode($result->getJSON(), true);
+            $this->assertSame(['FORBIDDEN', []], [$json['error_code'], $json['data']], 'tidak ada data yang bocor');
         }
     }
 

@@ -68,6 +68,9 @@ $subpages = array_map(static fn (array $tabs): array => array_filter($tabs, $can
         <?php foreach ($subpages[$menu] as $uri => $label): ?><a class="tab" href="<?= site_url($uri) ?>"<?= $uri === $here ? ' aria-current="page"' : '' ?>><?= esc($label) ?></a><?php endforeach ?>
       </nav>
       <?php endif ?>
+      <?php if (in_array($page, ['catatan', 'analitik'], true)): /* K-10: halaman ini belum memakai data tambak */ ?>
+      <div class="alert alert--amber sample-ribbon" role="note"><b>Data contoh</b><span>Isi halaman ini belum diambil dari data tambak Anda.</span></div>
+      <?php endif ?>
       <main id="view" tabindex="-1" data-page="<?= $page ?>"><?= $this->renderSection('content') ?></main>
     </div>
   </div>
@@ -91,7 +94,7 @@ $subpages = array_map(static fn (array $tabs): array => array_filter($tabs, $can
   <div id="toast" role="status" aria-live="polite"></div>
 
   <?php $js = static fn ($v): string => json_encode($v, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); // aman di dalam <script> ?>
-  <script>window.CH = { baseUrl: <?= $js(rtrim(base_url(), '/')) ?>, user: <?= $js(['role' => $user['role'], 'name' => $user['name'], 'rights' => \App\Libraries\MenuAccess::rights($user['role'])]) ?>, pages: {}, ui: {} };</script>
+  <script>window.CH = { baseUrl: <?= $js(rtrim(base_url(), '/')) ?>, user: <?= $js(['id' => $user['user_id'], 'role' => $user['role'], 'name' => $user['name'], 'rights' => \App\Libraries\MenuAccess::rights($user['role'])]) ?>, pages: {}, ui: {} };</script>
   <script src="<?= asset('assets/vendor/jquery/jquery.min.js') ?>"></script>
   <script src="<?= asset('assets/vendor/datatables/datatables.min.js') ?>"></script>
   <script src="<?= asset('assets/crab/js/core.js') ?>"></script>

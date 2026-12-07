@@ -3,7 +3,6 @@
 namespace App\Services\Crab;
 
 use CodeIgniter\Database\BaseConnection;
-use DomainException;
 use RuntimeException;
 
 /**
@@ -27,7 +26,7 @@ final class StockService
      *
      * @return int transaction_id
      *
-     * @throws DomainException STOCK_INSUFFICIENT bila saldo akan minus
+     * @throws RuleException STOCK_INSUFFICIENT bila saldo akan minus
      */
     public function post(array $t): int
     {
@@ -46,7 +45,7 @@ final class StockService
         if ($newQty < 0) {
             $this->db->transRollback();
 
-            throw new DomainException('STOCK_INSUFFICIENT');
+            throw new RuleException('STOCK_INSUFFICIENT', 'Stok tidak cukup: tersedia ' . round($oldQty, 3) . ' ' . strtolower($t['uom_code']) . '.');
         }
 
         $unitCost = $oldCost;

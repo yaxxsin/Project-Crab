@@ -64,20 +64,6 @@
       <div class="table-wrap"><table class="table"><thead><tr><th>No. dokumen</th><th>Tanggal</th><th>Item</th><th class="num">Selisih</th><th>Alasan</th><th>Oleh</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }
 
-  function nextDocNo() {
-    const year = isoToday().slice(0, 4);
-    const max = Math.max(0, ...data.stockAdjustments.filter((s) => s.docNo.startsWith(`ADJ-${year}-`)).map((s) => +s.docNo.slice(-4)));
-    return `ADJ-${year}-${String(max + 1).padStart(4, '0')}`;
-  }
-
-  // shortcut: hanya di memori; POST /crab/ajax/stock-adjustment saat backend ada.
-  function post(item, qty, v) {
-    const entry = { id: 's' + Date.now(), docNo: nextDocNo(), item: item.name, qtyKg: round(qty - item.stock), reason: v.reason, note: String(v.note || '').trim(), by: (CH.user && CH.user.name) || 'Anda', date: isoToday(), status: 'POSTED' };
-    item.stock = qty;
-    data.stockAdjustments.unshift(entry);
-    return entry;
-  }
-
   function confirmPost(form, trigger) {
     const v = Object.fromEntries(new FormData(form));
     const errors = validateAdjustment(v, data.feedStock);
@@ -97,10 +83,9 @@
     body.onclick = (e) => {
       if (e.target.closest('[data-cancel]')) return CH.ui.modal.close();
       if (!e.target.closest('[data-ok]')) return;
-      const entry = post(item, qty, v);
-      CH.ui.modal.close(true);
-      CH.ui.toast(`Penyesuaian ${entry.docNo} diposting (contoh)`);
-      CH.router.go();
+      e.target.disabled = true;
+      // Selisih dihitung ulang server dari stok saat posting (bisa berubah sejak halaman dimuat).
+      CH.send('POST', 'penyesuaian', { itemId: v.itemId, physical: String(qty), reason: v.reason, note: v.note }).catch(() => { e.target.disabled = false; });
     };
   }
 

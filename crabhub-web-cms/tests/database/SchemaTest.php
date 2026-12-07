@@ -4,6 +4,7 @@ use App\Database\Seeds\DevSeeder;
 use App\Database\Seeds\FoundationSeeder;
 use App\Services\AuditTrail;
 use App\Services\Crab\DocSequenceService;
+use App\Services\Crab\RuleException;
 use App\Services\Crab\StockService;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -107,8 +108,8 @@ final class SchemaTest extends CIUnitTestCase
                 'transaction_date' => date('Y-m-d H:i:s'),
             ]);
             $this->fail('stok minus harus ditolak');
-        } catch (DomainException $e) {
-            $this->assertSame('STOCK_INSUFFICIENT', $e->getMessage());
+        } catch (RuleException $e) {
+            $this->assertSame('STOCK_INSUFFICIENT', $e->errorCode);
         }
 
         $this->expectException(DatabaseException::class);

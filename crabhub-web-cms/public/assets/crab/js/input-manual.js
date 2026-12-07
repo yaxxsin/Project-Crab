@@ -1,8 +1,6 @@
 /* CrabHub web — Catatan › Input manual (F-23): tebar, bobot, cek air, mortalitas dari web; entri ditandai sumber `web`. */
 (function () {
   const { data, esc } = CH;
-  // Sama dengan nilai bawaan FIELDS di profil.js; ganti dengan ambang tersimpan saat backend ada.
-  const WATER = { tempMin: 26, tempMax: 32, salMin: 15, salMax: 30, doMin: 4 };
   const CAUSES = ['Molting gagal', 'Kualitas air', 'Penyakit', 'Kanibalisme', 'Tidak diketahui', 'Lainnya'];
   const TYPES = { tebar: 'Tebar', bobot: 'Bobot', air: 'Cek air', mortalitas: 'Mortalitas' };
   const SOURCE = { web: ['pill--primary', 'Web'], mobile: ['pill--info', 'Aplikasi'] };
@@ -74,6 +72,7 @@
 
   /** Peringatan ambang air (bukan error): daftar teks untuk nilai di luar ambang. */
   function waterWarnings(v) {
+    const WATER = data.thresholds; // ambang tambak (Profil), dimuat bersama data halaman
     const w = [], t = toNum(v.temp), s = toNum(v.sal), o = toNum(v.do);
     if (t != null && (t < WATER.tempMin || t > WATER.tempMax)) w.push(`Suhu di luar ${WATER.tempMin}–${WATER.tempMax} °C`);
     if (s != null && (s < WATER.salMin || s > WATER.salMax)) w.push(`Salinitas di luar ${WATER.salMin}–${WATER.salMax} ppt`);
@@ -93,6 +92,7 @@
   const dateInput = text(`type="date" max="${today()}" value="${today()}"`);
 
   function forms() {
+    const WATER = data.thresholds;
     const racks = CH.racks().filter((r) => r !== CH.QUARANTINE);
     const empty = data.apartments.filter((a) => a.status === 'kosong' && a.rack !== CH.QUARANTINE).map((a) => a.code);
     const filled = data.apartments.filter((a) => a.status !== 'kosong').map((a) => a.code);
@@ -137,26 +137,7 @@
       <div class="table-wrap"><table class="table"><thead><tr><th>Waktu</th><th>Jenis</th><th>Apartemen/Rak</th><th>Rincian</th><th>Oleh</th><th>Sumber</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }
 
-  /** Terapkan entri valid ke data halaman; mengembalikan ringkasan untuk tabel. */
-  // shortcut: hanya di memori; POST /crab/ajax/manual-entry saat backend ada.
-  function apply(type, v) {
-    const n = (k) => toNum(v[k]);
-    const a = v.apt && data.apartments.find((x) => x.code === toCode(v.apt));
-    if (type === 'tebar') {
-      const cost = +String(v.costIdr).replace(/[.\s]/g, '');
-      Object.assign(a, { status: 'terisi', weightG: n('weightG'), day: 0, costIdr: cost });
-      return `Tebar bibit ${CH.fmt.num(n('weightG'))} g · ${CH.fmt.idr(cost)}`;
-    }
-    if (type === 'bobot') { a.weightG = n('weightG'); return `Bobot ${CH.fmt.num(n('weightG'))} g`; }
-    if (type === 'air') {
-      data.apartments.forEach((x) => { if (x.rack === v.rack) x.lastWaterCheck = 'Hari ini'; });
-      return `Suhu ${CH.fmt.num(n('temp'))} °C · Salinitas ${CH.fmt.num(n('sal'))} ppt · DO ${CH.fmt.num(n('do'))} mg/L · pH ${CH.fmt.num(n('ph'))}`;
-    }
-    Object.assign(a, { status: 'kosong', weightG: null, day: null, lastFeed: null, lastWaterCheck: null, costIdr: 0, revenueIdr: null });
-    return `Mati · ${v.cause}${String(v.note || '').trim() ? ' · ' + String(v.note).trim() : ''}`;
-  }
-
-  function submit(form) {
+  async function submit(form) {
     const type = form.dataset.type;
     const v = Object.fromEntries(new FormData(form));
     const errors = validateManualEntry(type, v, data.apartments);
@@ -168,14 +149,14 @@
       if (msg && !first) first = el;
     });
     if (first) return first.focus();
-    const summary = apply(type, v);
-    const now = new Date();
-    data.manualEntries.unshift({
-      id: 'm' + Date.now(), type, [type === 'air' ? 'rack' : 'apt']: type === 'air' ? v.rack : toCode(v.apt), summary,
-      by: (CH.user && CH.user.name) || 'Anda', time: `Hari ini ${String(now.getHours()).padStart(2, '0')}.${String(now.getMinutes()).padStart(2, '0')}`, source: 'web'
-    });
-    CH.ui.toast(TYPES[type] + ' disimpan (contoh)');
-    CH.router.go();
+    // Server memakai titik desimal dan kode AP-0000; aturan bisnis (box terisi, sekali per hari/minggu) diperiksa lagi di server.
+    const body = { ...v };
+    ['weightG', 'temp', 'sal', 'do', 'ph'].forEach((k) => { if (k in body) body[k] = String(toNum(body[k])); });
+    if ('apt' in body) body.apt = toCode(body.apt);
+    if ('costIdr' in body) body.costIdr = String(body.costIdr).replace(/[.\s]/g, '');
+    const btn = form.querySelector('[type=submit]');
+    btn.disabled = true;
+    try { await CH.send('POST', 'input-manual/' + type, body); } catch (e) { btn.disabled = false; }
   }
 
   CH.router.register('input-manual', {

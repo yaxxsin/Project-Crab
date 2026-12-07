@@ -2,9 +2,11 @@
 (function () {
   const { data, esc } = CH;
   const MAX_GENERATE = 200;
-  const codeNo = (code) => parseInt(String(code).slice(3), 10) || 0;
   const boxCode = (n) => 'AP-' + String(n).padStart(4, '0');
-  const today = () => new Date().toISOString().slice(0, 10);
+  const can = (flag) => CH.auth.can('budidaya.rak', flag);
+  const rackPath = (code) => 'rak/' + encodeURIComponent(code);
+  /** Kirim aksi; tombol dinonaktifkan selama menunggu, aktif lagi bila server menolak (pesan lewat toast). */
+  const send = (btn, method, path, body) => { btn.disabled = true; CH.send(method, path, body).catch(() => { btn.disabled = false; }); };
   const expanded = new Set(); // rak yang daftar box-nya sedang dibuka, bertahan saat render ulang
 
   const quarantineCodes = (racks) => new Set(racks.filter((r) => r.isQuarantine).map((r) => r.code));
@@ -44,17 +46,12 @@
   window.validateRack = CH.validateRack = validateRack;
   window.validateGenerateBoxes = CH.validateGenerateBoxes = validateGenerateBoxes;
 
-  // Nomor box tidak pernah dipakai ulang: penghitung bersama di data.js (CH.highestBoxNo).
-  // Generator sendiri karena CH.addBoxes memilih raknya sendiri.
-  const highest = () => CH.highestBoxNo();
+  // Nomor box tidak pernah dipakai ulang: nomor tertinggi dari server, termasuk box terhapus.
+  const highest = () => data.lastBoxNo;
   const previewCodes = (n) => Array.from({ length: n }, (_, k) => boxCode(highest() + 1 + k));
 
   const boxesOf = (code) => data.apartments.filter((a) => a.rack === code);
   const keepersOf = (code) => data.workers.filter((w) => w.racks.includes(code)).map((w) => w.name);
-  const syncBatchCount = () => {
-    const b = data.batches.find((x) => x.status === 'berjalan');
-    if (b) b.apartments = data.apartments.length;
-  };
 
   /** Pesan bila rak tidak boleh dihapus; '' bila boleh. */
   function deleteBlocker(rack) {
@@ -84,7 +81,7 @@
       <div class="card col-3 kpi"><span class="kpi__label">Box kosong</span><span class="kpi__value">${empty} <small>box</small></span><span class="kpi__note">${emptyProd} siap tebar di rak produksi</span></div>`;
   }
 
-  function rackRows(owner) {
+  function rackRows() {
     return data.racks.map((r) => {
       const boxes = boxesOf(r.code);
       const filled = boxes.filter((a) => a.status !== 'kosong').length;
@@ -102,8 +99,8 @@
           <td>${keepers.length ? esc(keepers.join(', ')) : '<span class="muted">—</span>'}</td>
           <td class="num"><div class="row rak-actions">
             <button class="btn btn--sm" data-act="boxes" aria-expanded="${open}" aria-controls="${id}">${open ? 'Tutup box' : 'Lihat box'}</button>
-            <button class="btn btn--sm" data-act="note">Ubah catatan</button>
-            ${owner ? '<button class="btn btn--sm btn--danger" data-act="delete">Hapus</button>' : ''}</div></td></tr>
+            ${can('E') ? '<button class="btn btn--sm" data-act="note">Ubah catatan</button>' : ''}
+            ${can('D') ? '<button class="btn btn--sm btn--danger" data-act="delete">Hapus</button>' : ''}</div></td></tr>
         <tr id="${id}" class="rak-detail"${open ? '' : ' hidden'}><td colspan="6">${list}</td></tr>`;
     }).join('');
   }
@@ -131,11 +128,7 @@
       const errors = validateRack(input, data.racks);
       showErrors(body, { code: 'rCode', note: 'rNote' }, errors);
       if (Object.keys(errors).length) return;
-      // shortcut: hanya di memori; POST ke crab_racks / crab_apartments saat backend ada.
-      data.racks.push({ ...input, capacity: 90, createdAt: today() });
-      CH.ui.modal.close(true);
-      CH.ui.toast(`Rak ${input.code} ditambahkan (contoh)`);
-      CH.router.go();
+      send(e.submitter, 'POST', 'rak', input);
     };
     code.focus();
   }
@@ -165,14 +158,8 @@
       const errors = validateGenerateBoxes(input, data.apartments, data.racks);
       showErrors(body, { rack: 'gRack', count: 'gCount' }, errors);
       if (Object.keys(errors).length) return;
-      const codes = previewCodes(parseInt(input.count, 10));
-      // shortcut: hanya di memori; POST ke crab_racks / crab_apartments saat backend ada.
-      data.apartments.push(...codes.map((code) => ({ code, rack: input.rack, status: 'kosong', weightG: null, day: null, lastFeed: null, lastWaterCheck: null, costIdr: 0, revenueIdr: null })));
-      syncBatchCount();
       expanded.add(input.rack);
-      CH.ui.modal.close(true);
-      CH.ui.toast(`${codes.length} box dibuat di Rak ${input.rack} · ${codes[0]}${codes.length > 1 ? ' – ' + codes[codes.length - 1] : ''} (contoh)`);
-      CH.router.go();
+      send(e.submitter, 'POST', rackPath(input.rack) + '/box', { count: input.count.trim() });
     };
     (preset ? count : rack).focus();
   }
@@ -188,11 +175,7 @@
       const errors = note.value.trim().length > 200 ? { note: 'Catatan maksimal 200 karakter.' } : {};
       showErrors(body, { note: 'nNote' }, errors);
       if (errors.note) return;
-      // shortcut: hanya di memori; POST ke crab_racks / crab_apartments saat backend ada.
-      r.note = note.value.trim();
-      CH.ui.modal.close(true);
-      CH.ui.toast(`Catatan Rak ${r.code} disimpan (contoh)`);
-      CH.router.go();
+      send(e.submitter, 'PATCH', rackPath(r.code), { note: note.value.trim() });
     };
     note.focus();
   }
@@ -207,28 +190,19 @@
     body.onclick = (e) => {
       if (e.target.closest('[data-cancel]')) return CH.ui.modal.close();
       if (!e.target.closest('[data-ok]')) return;
-      // shortcut: hanya di memori; POST ke crab_racks / crab_apartments saat backend ada.
-      CH.highestBoxNo(); // catat nomor tertinggi sebelum box rak ini hilang
-      data.apartments.splice(0, data.apartments.length, ...data.apartments.filter((a) => a.rack !== r.code));
-      data.racks.splice(data.racks.indexOf(r), 1);
-      data.workers.forEach((w) => { w.racks = w.racks.filter((x) => x !== r.code); });
       expanded.delete(r.code);
-      syncBatchCount();
-      CH.ui.modal.close(true);
-      CH.ui.toast(`Rak ${r.code} dihapus (contoh)`);
-      CH.router.go();
+      send(e.target.closest('[data-ok]'), 'DELETE', rackPath(r.code));
     };
   }
 
   /* ---------- halaman ---------- */
   CH.router.register('rak', {
     render(root) {
-      const owner = CH.auth.isOwner();
       root.innerHTML = `<div class="grid">${kpis()}
         <div class="card card--flush col-12"><div class="section-head card-pad"><h2>Rak &amp; box</h2>
-          ${owner ? '<div class="row"><button class="btn" data-add-rack><svg class="icon"><use href="#i-plus"/></svg>Tambah rak</button><button class="btn btn--primary" data-generate><svg class="icon"><use href="#i-plus"/></svg>Generate box</button></div>' : ''}</div>
+          ${can('I') ? '<div class="row"><button class="btn" data-add-rack><svg class="icon"><use href="#i-plus"/></svg>Tambah rak</button><button class="btn btn--primary" data-generate><svg class="icon"><use href="#i-plus"/></svg>Generate box</button></div>' : ''}</div>
           <div class="table-wrap"><table class="table"><thead><tr><th>Rak</th><th>Jenis</th><th class="num">Jumlah box</th><th class="num">Terisi / kosong</th><th>Penanggung jawab</th><th class="num">Aksi</th></tr></thead>
-          <tbody>${rackRows(owner)}</tbody></table></div></div></div>`;
+          <tbody>${rackRows()}</tbody></table></div></div></div>`;
       const grid = root.firstElementChild;
       grid.addEventListener('click', (e) => {
         if (e.target.closest('[data-add-rack]')) return openAddRack(e.target.closest('button'));
