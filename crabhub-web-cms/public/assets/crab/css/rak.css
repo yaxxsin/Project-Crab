@@ -1,0 +1,11 @@
+/* Budidaya › Rak & box */
+.rak-actions { justify-content: flex-end; flex-wrap: wrap; }
+.rak-detail td { background: var(--surface-2); }
+.rak-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.rak-box { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 40px; padding: 4px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; text-align: left; }
+.rak-box:hover { border-color: var(--line-strong); }
+.rak-preview { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); min-height: 40px; }
+.rak-preview .chip { min-height: 28px; font-size: 12px; }
+.rak-check { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.rak-check input { width: 18px; height: 18px; }
+.rak-textarea { padding: 10px 12px; resize: vertical; }

@@ -10,4 +10,9 @@ class Stock extends BaseController
     {
         return view('crab/page', ['page' => 'pakan', 'title' => 'Pakan']);
     }
+
+    public function adjustment(): string
+    {
+        return view('crab/page', ['page' => 'penyesuaian', 'menu' => 'pakan', 'title' => 'Penyesuaian stok']);
+    }
 }

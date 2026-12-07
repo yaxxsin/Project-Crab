@@ -15,8 +15,12 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('analitik', 'Crab\Analytics::index');
     $routes->get('catatan', 'Crab\SyncReview::index');
     $routes->get('profil', 'Crab\Setting::index');
+    $routes->get('budidaya/rak', 'Crab\Apartment::index');
+    $routes->get('pakan/penyesuaian', 'Crab\Stock::adjustment');
+    $routes->get('catatan/input-manual', 'Crab\ManualEntry::index');
+    $routes->get('profil/peran', 'Setup\Responsibility::index');
 
     $routes->get('crab/ajax/shell', 'Crab\Ajax\Stub::shell');
     $routes->get('crab/ajax/apartments', 'Crab\Ajax\Stub::apartments');
-    $routes->get('crab/ajax/(beranda|budidaya|pakan|analitik|catatan|profil)', 'Crab\Ajax\Stub::page/$1');
+    $routes->get('crab/ajax/(beranda|budidaya|pakan|analitik|catatan|profil|rak|penyesuaian|input-manual|peran)', 'Crab\Ajax\Stub::page/$1');
 });
