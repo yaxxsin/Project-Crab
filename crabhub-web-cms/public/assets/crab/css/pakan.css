@@ -1,0 +1,9 @@
+/* CrabHub desktop — halaman Pakan (bar & sel statistik memakai .feed-bar dan .detail-cell) */
+.pakan-head { margin-bottom: -6px; }
+.pakan-card { display: grid; gap: 12px; }
+.pakan-card .detail-grid { margin-top: 0; }
+.pakan-card .detail-cell b.bad { color: var(--danger); }
+.pakan-meta { font-size: 12px; color: var(--text-3); }
+.pakan-bar-row { display: flex; align-items: center; gap: 10px; }
+.pakan-bar-row .feed-bar-wrap { flex: 1; }
+.pakan-pct { font-size: 12px; font-weight: 700; min-width: 36px; text-align: right; }
