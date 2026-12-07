@@ -1,0 +1,1315 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f5ef" />
+  <title>CrabHub — Mobile UI</title>
+  <meta name="description" content="Prototype UI aplikasi mobile CrabHub: dashboard, CrabHouse, scan QR, riwayat, profil, dan pengaturan." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared/tokens.css" />
+  <link rel="stylesheet" href="../shared/charts.css" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/><path d="M9.2 21v-6.2h5.6V21"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+      <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5"/><path d="M15.5 4H18a2 2 0 0 1 2 2v2.5"/><path d="M20 15.5V18a2 2 0 0 1-2 2h-2.5"/><path d="M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><path d="M4 12h16"/></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5V9H8"/><path d="M12 7.5V12l3 1.8"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.7"/><path d="M4.8 20.2a7.4 7.4 0 0 1 14.4 0"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9.5a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/><path d="M4 12h5"/><path d="M13 12h7"/><circle cx="11" cy="12" r="2"/></symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3l1.5-2.5h7L17 8.5h3a1.5 1.5 0 0 1 1.5 1.5v8A2 2 0 0 1 19.5 20h-15A2 2 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5Z"/><circle cx="12" cy="14" r="3.4"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-droplet" viewBox="0 0 24 24"><path d="M12 3.2S5.5 10 5.5 14.3a6.5 6.5 0 0 0 13 0C18.5 10 12 3.2 12 3.2Z"/><path d="M9.2 15a2.8 2.8 0 0 0 2.8 2.8"/></symbol>
+      <symbol id="i-feed" viewBox="0 0 24 24"><path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0Z"/><path d="M8 11.5V9a4 4 0 0 1 8 0v2.5"/><path d="M7 20h10"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.2 2.8 18a1.8 1.8 0 0 0 1.6 2.7h15.2a1.8 1.8 0 0 0 1.6-2.7L13.7 4.2a1.9 1.9 0 0 0-3.4 0Z"/><path d="M12 9v4.5"/><path d="M12 17h.01"/></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.5 18.5h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.4-1.2A4.7 4.7 0 0 0 7.5 18.5Z"/></symbol>
+      <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M8.4 6.2A6 6 0 0 1 18 7.3a4 4 0 0 1 3.4 4.3"/><path d="M18.2 18.5H7.5a4.7 4.7 0 0 1-1-9.3"/><path d="m3 3 18 18"/></symbol>
+      <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 6.5V11h-4.5"/><path d="M4 17.5V13h4.5"/><path d="M18.6 11a7 7 0 0 0-12-3.3L4 11"/><path d="M5.4 13a7 7 0 0 0 12 3.3L20 13"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M19.1 4.9l-1.6 1.6M6.5 17.5l-1.6 1.6"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.8A8.4 8.4 0 0 1 9.2 3.5a8.5 8.5 0 1 0 11.3 11.3Z"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H19a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 19.5h-5"/><path d="M10 8 6 12l4 4"/><path d="M6 12h10"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.6 2.2-2.6 3.9"/><path d="M12 17.4h.01"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 18v1.5A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5V18"/></symbol>
+      <symbol id="i-torch" viewBox="0 0 24 24"><path d="M8 3.5h8l1 4H7l1-4Z"/><path d="M7.5 7.5h9V20a1.5 1.5 0 0 1-1.5 1.5h-6A1.5 1.5 0 0 1 7.5 20V7.5Z"/><path d="M12 11.5v4"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></symbol>
+      <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 20.5h2M20.5 14v2"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></symbol>
+      <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M7 20h10"/><path d="M5 7h14"/><path d="m5 7-2.5 5h5L5 7Z"/><path d="m19 7-2.5 5h5L19 7Z"/></symbol>
+      <symbol id="i-basket" viewBox="0 0 24 24"><path d="M4 9.5h16l-1.4 9a1.6 1.6 0 0 1-1.6 1.4H7a1.6 1.6 0 0 1-1.6-1.4l-1.4-9Z"/><path d="m8 9.5 2-5.5"/><path d="m16 9.5-2-5.5"/><path d="M9.5 13v4M14.5 13v4"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4.2L19.5 8.7a2.1 2.1 0 0 0-3-3L5.2 17 4 20Z"/><path d="m14.5 6.5 3 3"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 19 6v5.2c0 4.6-3 7.6-7 9.6-4-2-7-5-7-9.6V6l7-2.8Z"/><path d="m9 11.7 2 2 4-4"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7 7.4 20h9.2L17.5 7"/><path d="M10 11v5M14 11v5"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.8h.01"/></symbol>
+      <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h16"/><path d="m14 6 6 6-6 6"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+      <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4c-9 0-14 4-14 10a6 6 0 0 0 6 6c6 0 8-6 8-16Z"/><path d="M4 20c2-6 5-8 9-10"/></symbol>
+      <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M8.8 15.5a5.5 5.5 0 0 1 6.4 0"/><path d="M5 12a10 10 0 0 1 3.2-1.8"/><path d="M12 6a13 13 0 0 1 7 2"/><path d="M12 19h.01"/></symbol>
+      <symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 17v3M9 13v7M14 9v11M19 4v16"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M10.5 5.7A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.7"/><path d="M6.6 6.9A16.6 16.6 0 0 0 2.5 12S6 18.5 12 18.5a9.8 9.8 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="studio">
+    <header class="studio-head">
+      <div class="studio-brand">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        CrabHub
+        <span class="studio-tag">Mobile UI</span>
+      </div>
+      <div class="studio-meta">Design system v1.0 · 390 × 844<br />Prototype interaktif</div>
+    </header>
+
+    <main class="stage">
+      <aside class="screen-rail" aria-label="Daftar layar">
+        <p class="rail-label">Layar</p>
+        <button class="rail-btn" data-action="show-login"><span class="num">00</span> Login</button>
+        <button class="rail-btn is-active" data-nav="beranda"><span class="num">01</span> Beranda</button>
+        <button class="rail-btn" data-nav="crabhouse"><span class="num">02</span> CrabHouse</button>
+        <button class="rail-btn" data-nav="scan"><span class="num">03</span> Scan QR</button>
+        <button class="rail-btn" data-nav="pakan"><span class="num">04</span> Pakan</button>
+        <button class="rail-btn" data-nav="riwayat"><span class="num">05</span> Riwayat</button>
+        <button class="rail-btn" data-nav="profil"><span class="num">06</span> Profil</button>
+        <button class="rail-btn" data-nav="pengaturan"><span class="num">07</span> Pengaturan</button>
+        <button class="rail-btn" data-nav="system"><span class="num">08</span> Panduan desain</button>
+
+      </aside>
+
+      <div class="device">
+        <div class="device-screen">
+          <div class="island" aria-hidden="true"></div>
+          <div class="statusbar">
+            <span class="js-clock">09.41</span>
+            <div class="statusbar__right">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="14" width="3" height="6" rx="1"/><rect x="8" y="11" width="3" height="9" rx="1"/><rect x="13" y="7" width="3" height="13" rx="1"/><rect x="18" y="3" width="3" height="17" rx="1"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9a13 13 0 0 1 18 0"/><path d="M6 12a9 9 0 0 1 12 0"/><path d="M9 15a5 5 0 0 1 6 0"/><circle cx="12" cy="18.5" r="1" fill="currentColor" stroke="none"/></svg>
+              <span class="battery" aria-hidden="true"><i></i></span>
+            </div>
+          </div>
+
+          <div class="app" id="app">
+            <section class="login-screen is-hidden" id="loginScreen" aria-labelledby="loginTitle">
+              <div class="login-screen__hero">
+                <span class="login-screen__mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <p class="login-screen__brand">CrabHub</p>
+                <div class="login-screen__map" id="loginMap" aria-hidden="true"></div>
+              </div>
+              <form class="login-screen__form" id="loginForm" novalidate>
+                <h1 id="loginTitle">Masuk</h1>
+                <p class="login-screen__sub">Gunakan akun tambak yang diberikan owner.</p>
+
+                <div class="sheet-form">
+                  <div class="field">
+                    <label for="loginEmail">Email</label>
+                    <div class="input-wrap">
+                      <svg class="icon"><use href="#i-mail"/></svg>
+                      <input id="loginEmail" type="email" autocomplete="username" inputmode="email" placeholder="nama@tambak.id" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="loginPassword">Kata sandi</label>
+                    <div class="input-wrap">
+                      <svg class="icon"><use href="#i-lock"/></svg>
+                      <input id="loginPassword" type="password" autocomplete="current-password" />
+                      <button type="button" class="login-screen__eye" id="loginTogglePassword" aria-pressed="false" aria-label="Tampilkan kata sandi"><svg class="icon"><use href="#i-eye"/></svg></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-error" id="loginError" role="alert">
+                  <svg class="icon"><use href="#i-alert"/></svg>
+                  <span id="loginErrorText"></span>
+                </div>
+
+                <button type="button" class="login-screen__forgot" id="loginForgot">Lupa kata sandi?</button>
+                <button type="submit" class="btn btn--primary btn--block" id="loginSubmit">Masuk</button>
+
+                <div class="sheet-note">
+                  <svg class="icon"><use href="#i-info"/></svg>
+                  <span>Butuh internet saat pertama kali masuk. Setelah itu aplikasi tetap bisa dipakai tanpa sinyal.</span>
+                </div>
+
+                <div class="login-screen__demo">
+                  <span>Prototipe: isi otomatis akun contoh</span>
+                  <div class="chip-row" id="loginDemo"></div>
+                </div>
+              </form>
+            </section>
+
+            <section class="screen is-active" id="screen-beranda" aria-labelledby="berandaTitle">
+              <header class="appbar">
+                <div class="appbar__text">
+                  <p class="eyebrow"><span class="dot"></span> Muara Sari · B-2026-01</p>
+                  <h1 id="berandaTitle">Selamat pagi, <span class="thin js-user-first">Nadia</span></h1>
+                </div>
+                <div class="appbar__actions">
+                  <button class="icon-btn" data-nav="profil" aria-label="Buka profil">
+                    <span class="avatar avatar--sm js-user-initials">NR</span>
+                  </button>
+                  <button class="icon-btn" data-action="notif" aria-label="Buka notifikasi">
+                    <svg class="icon"><use href="#i-bell"/></svg>
+                    <span class="badge-dot" id="notifDot"></span>
+                  </button>
+                </div>
+              </header>
+
+              <button class="sync-chip js-sync-chip" data-action="sync" aria-live="polite">
+                <span class="dot"></span>
+                <svg class="icon"><use href="#i-cloud"/></svg>
+                <span class="js-sync-text">Tersinkron · baru saja</span>
+              </button>
+
+              <div class="banner-offline" role="status">
+                <svg class="icon"><use href="#i-cloud-off"/></svg>
+                <span><strong>Kamu sedang offline.</strong> 3 entri menunggu terkirim — kerja tetap jalan.</span>
+              </div>
+
+              <section class="batch-card" aria-label="Ringkasan batch aktif">
+                <div class="batch-card__top">
+                  <div>
+                    <p class="batch-card__code">Batch aktif · <span class="js-total">360</span> box</p>
+                    <h2>Batch Januari <span>· 18/30</span></h2>
+                  </div>
+                  <span class="pill pill--glass"><span class="status-dot"></span> Berjalan</span>
+                </div>
+
+                <div class="carapace" id="carapace"></div>
+
+                <div class="legend">
+                  <span><i></i> Terisi <b class="js-occupied">342</b></span>
+                  <span><i class="empty"></i> Kosong <b class="js-empty">12</b></span>
+                  <span><i class="ready"></i> Siap panen <b class="js-ready">6</b></span>
+                  <span><i class="alert"></i> Perlu perhatian <b class="js-alert">3</b></span>
+                  <span><i class="karantina"></i> Karantina <b class="js-karantina">2/36</b></span>
+                </div>
+
+                <div class="batch-progress">
+                  <div class="progress"><span class="js-occ-bar" style="width:95%"></span></div>
+                  <small class="js-occ-label">308 / 324 terisi</small>
+                </div>
+              </section>
+
+              <article class="alert-card">
+                <span class="alert-card__icon"><svg class="icon"><use href="#i-alert"/></svg></span>
+                <div class="alert-card__body">
+                  <h3>Oksigen rendah di Rak C-03</h3>
+                  <p>3 apartemen di bawah 4 mg/L sejak 06.40.</p>
+                </div>
+                <button class="btn btn--soft btn--sm" data-nav="crabhouse">Tinjau</button>
+              </article>
+
+              <div class="stat-grid">
+                <article class="stat">
+                  <span class="stat__icon"><svg class="icon"><use href="#i-grid"/></svg></span>
+                  <p class="stat__label">Apartemen terisi</p>
+                  <p class="stat__value"><span class="js-occupied">308</span><small>/ <span class="js-production">324</span></small></p>
+                  <span class="stat__delta"><svg class="icon"><use href="#i-arrow-up-right"/></svg> +18 minggu ini</span>
+                </article>
+                <article class="stat">
+                  <span class="stat__icon"><svg class="icon"><use href="#i-plus"/></svg></span>
+                  <p class="stat__label">Siap tebar</p>
+                  <p class="stat__value"><span class="js-empty">12</span><small>box</small></p>
+                  <span class="stat__delta" style="color:var(--text-3)">Rak A &amp; D</span>
+                </article>
+                <article class="stat stat--accent">
+                  <span class="stat__icon"><svg class="icon"><use href="#i-basket"/></svg></span>
+                  <p class="stat__label">Siap panen</p>
+                  <p class="stat__value"><span class="js-ready">6</span><small>box</small></p>
+                  <span class="stat__delta" style="color:var(--accent)">Hari ke-30</span>
+                </article>
+                <article class="stat stat--ring">
+                  <div>
+                    <p class="stat__label">Survival Rate</p>
+                    <p class="stat__value">94.2<small>%</small></p>
+                    <span class="stat__delta">+1.4% vs lalu</span>
+                  </div>
+                  <span class="ring" style="--value:94.2%" aria-hidden="true"></span>
+                </article>
+              </div>
+
+              <div class="section-head section-head--tasks">
+                <h2>Tugas hari ini</h2>
+                <span class="count js-task-count">1 dari 7 selesai</span>
+              </div>
+
+              <div class="task-list" id="taskList"></div>
+
+              <div class="section-head section-head--trend">
+                <h2>Tren bobot harian</h2>
+                <span class="count">Hari 18 / 30</span>
+              </div>
+
+              <article class="trend-card">
+                <div class="trend-card__top">
+                  <div>
+                    <p class="trend-card__label">Rata-rata bobot kepiting</p>
+                    <p class="trend-card__value">118 <small>g / ekor</small></p>
+                  </div>
+                  <span class="pill pill--success"><svg class="icon"><use href="#i-arrow-up-right"/></svg> +30 g · 7 hari</span>
+                </div>
+                <div id="trendChart" style="margin-top:8px"></div>
+              </article>
+
+              <div class="section-head section-head--quick">
+                <h2>Aksi cepat</h2>
+                <span class="count">Lapangan</span>
+              </div>
+              <div class="quick-grid">
+                <button class="quick quick--scan" data-nav="scan">
+                  <span class="quick__icon"><svg class="icon"><use href="#i-scan"/></svg></span>
+                  Scan QR
+                </button>
+                <button class="quick" data-action="feed">
+                  <span class="quick__icon"><svg class="icon"><use href="#i-feed"/></svg></span>
+                  Catat pakan
+                </button>
+                <button class="quick" data-action="water">
+                  <span class="quick__icon"><svg class="icon"><use href="#i-droplet"/></svg></span>
+                  Lapor air
+                </button>
+                <button class="quick" data-action="harvest">
+                  <span class="quick__icon"><svg class="icon"><use href="#i-basket"/></svg></span>
+                  Panen
+                </button>
+              </div>
+            </section>
+            <section class="screen" id="screen-crabhouse" aria-labelledby="crabhouseTitle">
+              <header class="appbar">
+                <div class="appbar__text">
+                  <p class="eyebrow"><span class="dot"></span> Batch B-2026-01 · 4 rak</p>
+                  <h1 id="crabhouseTitle">Crab<span class="thin">House</span></h1>
+                </div>
+                <div class="appbar__actions">
+                  <button class="icon-btn" data-nav="scan" aria-label="Scan QR apartemen">
+                    <svg class="icon"><use href="#i-scan"/></svg>
+                  </button>
+                </div>
+              </header>
+
+              <section class="occupancy-card" aria-label="Keterisian apartemen">
+                <div class="occupancy-card__top">
+                  <div>
+                    <h2><span class="js-occupied">308</span><small> / <span class="js-production">324</span> terisi</small></h2>
+                    <p>1 kepiting per apartemen · siklus hari ke-18</p>
+                  </div>
+                  <span class="pill pill--info js-occ-pct">95% penuh</span>
+                </div>
+                <div class="occ-bar" aria-hidden="true">
+                  <span class="occ" style="width:95%"></span>
+                  <span class="ready" style="width:1.7%"></span>
+                  <span class="empty" style="width:3.3%"></span>
+                </div>
+                <div class="occ-legend">
+                  <span><i></i> Terisi <b class="js-occupied">342</b></span>
+                  <span><i class="ready"></i> Siap panen <b class="js-ready">6</b></span>
+                  <span><i class="empty"></i> Kosong <b class="js-empty">12</b></span>
+                </div>
+              </section>
+
+              <div class="toolbar">
+                <div class="input-wrap">
+                  <svg class="icon"><use href="#i-search"/></svg>
+                  <input id="aptSearch" type="search" placeholder="Cari kode atau rak…" aria-label="Cari apartemen" autocomplete="off" />
+                </div>
+                <button class="filter-btn" data-action="sort-apt" aria-label="Urutkan apartemen">
+                  <svg class="icon"><use href="#i-filter"/></svg>
+                </button>
+              </div>
+
+              <div class="chip-row" id="rackFilter" style="margin-top:10px" aria-label="Filter rak">
+                <button class="chip is-selected" data-rack="all">Semua</button>
+              </div>
+
+              <div class="apt-grid" id="aptGrid" style="margin-top:10px"></div>
+              <div class="list-foot">
+                <span class="js-apt-count">Menampilkan 18 apartemen</span>
+                <button class="link" data-nav="scan">Scan untuk mencari <svg class="icon"><use href="#i-arrow-right"/></svg></button>
+              </div>
+
+              <div class="section-head">
+                <h2>Perlu perhatian</h2>
+                <span class="count">Rak C</span>
+              </div>
+              <article class="alert-card" style="margin-top:0">
+                <span class="alert-card__icon"><svg class="icon"><use href="#i-droplet"/></svg></span>
+                <div class="alert-card__body">
+                  <h3>3 box dengan DO rendah</h3>
+                  <p>AP-0251, AP-0257, AP-0269 · terakhir 06.40.</p>
+                </div>
+                <button class="btn btn--soft btn--sm" data-action="review-water">Tinjau</button>
+              </article>
+            </section>
+
+            <section class="screen screen--scan" id="screen-scan" aria-labelledby="scanTitle">
+              <header class="scan-head">
+                <div>
+                  <p class="scan-head__eyebrow">QR Apartemen</p>
+                  <h1 id="scanTitle">Scan box</h1>
+                </div>
+                <button class="icon-btn icon-btn--dark" data-action="torch" aria-label="Nyalakan lampu" aria-pressed="false">
+                  <svg class="icon"><use href="#i-torch"/></svg>
+                </button>
+              </header>
+
+              <button class="viewfinder" id="scanZone" type="button" aria-label="Ketuk untuk memindai QR apartemen">
+                <span class="corner corner--tl"></span>
+                <span class="corner corner--tr"></span>
+                <span class="corner corner--bl"></span>
+                <span class="corner corner--br"></span>
+                <span class="scan-line"></span>
+                <span class="viewfinder__hint">
+                  <span class="qr-mark"><svg class="icon"><use href="#i-qr"/></svg></span>
+                  <p>Arahkan kamera ke label QR di box apartemen.</p>
+                  <small>KETUK UNTUK DEMO · AP-0120</small>
+                </span>
+                <span class="viewfinder__tools">
+                  <span class="tool-pill"><svg class="icon"><use href="#i-torch"/></svg> Lampu</span>
+                  <span class="tool-pill"><svg class="icon"><use href="#i-scale"/></svg> Timbang</span>
+                </span>
+              </button>
+
+              <div class="scan-help">
+                <svg class="icon"><use href="#i-info"/></svg>
+                <span>QR membuka data box dan memastikan apartemen masih kosong. Satu box hanya untuk satu kepiting.</span>
+              </div>
+
+              <div class="manual-scan">
+                <div class="field">
+                  <label for="manualCode">Input kode manual</label>
+                  <div class="input-wrap">
+                    <svg class="icon"><use href="#i-qr"/></svg>
+                    <input id="manualCode" type="text" placeholder="AP-0120" inputmode="text" autocomplete="off" />
+                    <span class="suffix">↵</span>
+                  </div>
+                </div>
+                <div class="recent-scans" aria-label="Pindai terakhir">
+                  <span class="recent-pill"><i></i> AP-0119</span>
+                  <span class="recent-pill recent-pill--ready"><i></i> AP-0320</span>
+                  <span class="recent-pill"><i></i> AP-0257</span>
+                </div>
+              </div>
+
+              <div class="scan-flow">
+                <div class="scan-flow__head">
+                  <b>Alur bibit masuk</b>
+                  <span>4 LANGKAH</span>
+                </div>
+                <div class="scan-steps">
+                  <div class="scan-step"><b>Pindai QR</b><span>Pastikan box kosong</span></div>
+                  <div class="scan-step"><b>Timbang</b><span>Catat bobot awal</span></div>
+                  <div class="scan-step"><b>Simpan</b><span>Siklus 30 hari mulai</span></div>
+                  <div class="scan-step"><b>Masukkan</b><span>Kepiting ke box</span></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="screen" id="screen-riwayat" aria-labelledby="riwayatTitle">
+              <header class="appbar">
+                <button class="icon-btn appbar__back" data-back aria-label="Kembali">
+                  <svg class="icon"><use href="#i-chevron-left"/></svg>
+                </button>
+                <div class="appbar__text">
+                  <p class="eyebrow"><span class="dot"></span> Catatan lapangan</p>
+                  <h1 id="riwayatTitle">Riwayat</h1>
+                </div>
+                <div class="appbar__actions">
+                  <button class="icon-btn" data-action="sync" aria-label="Sinkronkan sekarang">
+                    <svg class="icon"><use href="#i-sync"/></svg>
+                  </button>
+                </div>
+              </header>
+
+              <section class="sync-summary" aria-label="Ringkasan sinkronisasi">
+                <div>
+                  <b class="js-synced">21</b>
+                  <span>Tersinkron</span>
+                </div>
+                <div class="pending">
+                  <b class="js-pending">3</b>
+                  <span>Menunggu</span>
+                </div>
+                <div class="conflict">
+                  <b>1</b>
+                  <span>Perlu tinjau</span>
+                </div>
+              </section>
+
+              <div class="segment" id="historyFilter" role="tablist" aria-label="Rentang riwayat" style="margin-top:12px">
+                <button class="is-active" data-range="today" role="tab" aria-selected="true">Hari ini</button>
+                <button data-range="week" role="tab" aria-selected="false">7 hari</button>
+                <button data-range="all" role="tab" aria-selected="false">Semua</button>
+              </div>
+
+              <div class="section-head">
+                <h2>Aktivitas</h2>
+                <span class="count js-history-count">4 entri</span>
+              </div>
+
+              <div class="timeline" id="timeline">
+                <article class="tl-item" data-day="0">
+                  <div class="tl-item__top">
+                    <div>
+                      <h3>Kasih pakan · Rak B</h3>
+                      <p>88 box · 3,1 kg pelet · foto terlampir</p>
+                    </div>
+                    <span class="tl-item__time">06.12</span>
+                  </div>
+                  <div class="tl-item__foot">
+                    <span class="pill pill--success"><svg class="icon"><use href="#i-check"/></svg> Tersinkron</span>
+                    <span class="pill pill--neutral"><svg class="icon"><use href="#i-camera"/></svg> 2 foto</span>
+                  </div>
+                </article>
+
+                <article class="tl-item tl-item--pending" data-day="0">
+                  <div class="tl-item__top">
+                    <div>
+                      <h3>Cek air mingguan · Rak C</h3>
+                      <p>28,4 °C · 22 ppt · DO 3,8 mg/L</p>
+                    </div>
+                    <span class="tl-item__time">05.58</span>
+                  </div>
+                  <div class="tl-item__foot">
+                    <span class="pill pill--warn"><svg class="icon"><use href="#i-cloud-off"/></svg> Menunggu terkirim</span>
+                    <span class="pill pill--danger"><svg class="icon"><use href="#i-alert"/></svg> Di luar ambang</span>
+                  </div>
+                </article>
+
+                <article class="tl-item tl-item--local" data-day="0">
+                  <div class="tl-item__top">
+                    <div>
+                      <h3>Tebar bibit · AP-0120</h3>
+                      <p>Bobot awal 46 g · Rak B-01 · QR dipindai</p>
+                    </div>
+                    <span class="tl-item__time">05.40</span>
+                  </div>
+                  <div class="tl-item__foot">
+                    <span class="pill pill--neutral"><svg class="icon"><use href="#i-cloud"/></svg> Tersimpan di perangkat</span>
+                  </div>
+                </article>
+
+                <article class="tl-item" data-day="0">
+                  <div class="tl-item__top">
+                    <div>
+                      <h3>Foto bukti cleaning · Rak A</h3>
+                      <p>Sisa pakan dan drain dibersihkan</p>
+                    </div>
+                    <span class="tl-item__time">05.12</span>
+                  </div>
+                  <div class="tl-item__foot">
+                    <span class="pill pill--success"><svg class="icon"><use href="#i-check"/></svg> Tersinkron</span>
+                    <span class="pill pill--neutral"><svg class="icon"><use href="#i-camera"/></svg> 1 foto</span>
+                  </div>
+                </article>
+
+                <article class="tl-item tl-item--conflict" data-day="1">
+                  <div class="tl-item__top">
+                    <div>
+                      <h3>Tebar bibit · AP-0214</h3>
+                      <p>Bentrok: apartemen sudah terisi di perangkat lain</p>
+                    </div>
+                    <span class="tl-item__time">Kemarin</span>
+                  </div>
+                  <div class="tl-item__foot">
+                    <span class="pill pill--danger"><svg class="icon"><use href="#i-alert"/></svg> Perlu ditinjau owner</span>
+                  </div>
+                </article>
+
+                <article class="tl-item" data-day="1">
+                  <div class="tl-item__top">
+                    <div>
+                      <h3>Kasih pakan · Semua rak</h3>
+                      <p>5 rak · 11,2 kg · selesai 08.34</p>
+                    </div>
+                    <span class="tl-item__time">Kemarin</span>
+                  </div>
+                  <div class="tl-item__foot">
+                    <span class="pill pill--success"><svg class="icon"><use href="#i-check"/></svg> Tersinkron</span>
+                    <span class="pill pill--neutral"><svg class="icon"><use href="#i-camera"/></svg> 4 foto</span>
+                  </div>
+                </article>
+
+                <article class="tl-item" data-day="2">
+                  <div class="tl-item__top">
+                    <div>
+                      <h3>Panen · AP-0320</h3>
+                      <p>1 ekor · 412 g · Grade FI · siap dijual</p>
+                    </div>
+                    <span class="tl-item__time">2 hari lalu</span>
+                  </div>
+                  <div class="tl-item__foot">
+                    <span class="pill pill--success"><svg class="icon"><use href="#i-check"/></svg> Tersinkron</span>
+                    <span class="pill pill--neutral"><svg class="icon"><use href="#i-basket"/></svg> Siklus ditutup</span>
+                  </div>
+                </article>
+              </div>
+            </section>
+            <section class="screen" id="screen-pakan" aria-labelledby="pakanTitle">
+              <header class="appbar">
+                <div class="appbar__text">
+                  <p class="eyebrow"><span class="dot"></span> Batch B-2026-01</p>
+                  <h1 id="pakanTitle">Pakan</h1>
+                </div>
+                <div class="appbar__actions">
+                  <button class="icon-btn" data-action="notif" aria-label="Buka notifikasi">
+                    <svg class="icon"><use href="#i-bell"/></svg>
+                  </button>
+                </div>
+              </header>
+
+              <div class="stat-grid">
+                <article class="stat">
+                  <span class="stat__icon"><svg class="icon"><use href="#i-feed"/></svg></span>
+                  <p class="stat__label">Total stok</p>
+                  <p class="stat__value"><span class="js-feed-total">58.7</span><small>kg</small></p>
+                </article>
+                <article class="stat">
+                  <span class="stat__icon"><svg class="icon"><use href="#i-clock"/></svg></span>
+                  <p class="stat__label">Pemakaian harian</p>
+                  <p class="stat__value">10.4<small>kg/hr</small></p>
+                </article>
+              </div>
+
+              <button class="btn btn--primary btn--block" data-action="take-feed" style="margin-top:12px">
+                <svg class="icon"><use href="#i-feed"/></svg> Ambil pakan
+              </button>
+
+              <div class="section-head">
+                <h2>Stok pakan</h2>
+                <span class="count">4 jenis</span>
+              </div>
+
+              <div class="pakan-list" id="pakanList"></div>
+
+              <div class="section-head">
+                <h2>Pengambilan hari ini</h2>
+                <span class="count js-feed-taken-count"></span>
+              </div>
+
+              <div class="usage-list" id="feedTakenList"></div>
+
+              <div class="section-head">
+                <h2>Pemberian hari ini</h2>
+                <span class="count js-feed-given-count"></span>
+              </div>
+
+              <div class="usage-list" id="feedGivenList"></div>
+
+              <div class="pakan-summary">
+                <div class="pakan-summary__row"><span>Total pemakaian hari ini</span><b><span class="js-feed-given">0</span> kg</b></div>
+                <div class="pakan-summary__row pakan-summary__row--warn"><span>Perlu restok segera</span><b><span class="js-feed-low">2</span> item</b></div>
+              </div>
+            </section>
+
+            <section class="screen" id="screen-profil" aria-labelledby="profilTitle">
+              <header class="appbar">
+                <div class="appbar__text">
+                  <p class="eyebrow"><span class="dot"></span> Akun</p>
+                  <h1 id="profilTitle">Profil</h1>
+                </div>
+                <div class="appbar__actions">
+                  <button class="icon-btn" data-nav="pengaturan" aria-label="Buka pengaturan">
+                    <svg class="icon"><use href="#i-sliders"/></svg>
+                  </button>
+                </div>
+              </header>
+
+              <section class="profile-card" aria-label="Informasi akun">
+                <div class="profile-card__top">
+                  <span class="avatar js-user-initials">NR</span>
+                  <div>
+                    <h2 class="js-user-name">Nadia Rahman</h2>
+                    <p><span class="js-user-title">Manajer Tambak</span> · Muara Sari</p>
+                    <span class="pill pill--glass"><svg class="icon"><use href="#i-shield"/></svg> <span class="js-user-role">Manajer</span></span>
+                  </div>
+                </div>
+                <div class="profile-card__meta">
+                  <span><svg class="icon"><use href="#i-map-pin"/></svg> Tarakan, Kalimantan Utara</span>
+                  <span><svg class="icon"><use href="#i-calendar"/></svg> Sejak Mar 2025</span>
+                </div>
+              </section>
+
+              <div class="offline-card">
+                <span class="offline-card__icon"><svg class="icon"><use href="#i-download"/></svg></span>
+                <div class="offline-card__body">
+                  <h3>Data offline siap</h3>
+                  <p>Tugas 3 hari · <span class="js-total">360</span> apartemen · 86 MB</p>
+                </div>
+                <button class="btn btn--soft btn--sm" data-action="refresh-offline">Perbarui</button>
+              </div>
+
+              <div class="profile-stats">
+                <div class="profile-stat"><b>128</b><span>Tugas selesai</span></div>
+                <div class="profile-stat"><b>164</b><span>Foto bukti</span></div>
+                <div class="profile-stat"><b>12</b><span>Hari streak</span></div>
+              </div>
+
+              <div class="section-head">
+                <h2>Akun &amp; preferensi</h2>
+                <span class="count">6 menu</span>
+              </div>
+
+              <div class="menu-card">
+                <button class="menu-row" data-nav="riwayat">
+                  <span class="menu-row__icon"><svg class="icon"><use href="#i-history"/></svg></span>
+                  <span class="menu-row__body"><b>Riwayat aktivitas</b><span>Catatan lapangan &amp; sinkronisasi</span></span>
+                  <span class="menu-row__trail"><svg class="icon"><use href="#i-chevron-right"/></svg></span>
+                </button>
+                <button class="menu-row" data-action="edit-profile">
+                  <span class="menu-row__icon"><svg class="icon"><use href="#i-user"/></svg></span>
+                  <span class="menu-row__body"><b>Edit profil</b><span>Nama, kontak, foto</span></span>
+                  <span class="menu-row__trail"><svg class="icon"><use href="#i-chevron-right"/></svg></span>
+                </button>
+                <button class="menu-row" data-nav="pengaturan">
+                  <span class="menu-row__icon"><svg class="icon"><use href="#i-sliders"/></svg></span>
+                  <span class="menu-row__body"><b>Pengaturan</b><span>Notifikasi, sinkronisasi, tampilan</span></span>
+                  <span class="menu-row__trail"><svg class="icon"><use href="#i-chevron-right"/></svg></span>
+                </button>
+                <button class="menu-row" data-action="download-offline">
+                  <span class="menu-row__icon"><svg class="icon"><use href="#i-download"/></svg></span>
+                  <span class="menu-row__body"><b>Unduh data offline</b><span>Terakhir diperbarui 07.12</span></span>
+                  <span class="menu-row__trail"><span>86 MB</span><svg class="icon"><use href="#i-chevron-right"/></svg></span>
+                </button>
+                <button class="menu-row" data-nav="system">
+                  <span class="menu-row__icon"><svg class="icon"><use href="#i-grid"/></svg></span>
+                  <span class="menu-row__body"><b>Panduan desain</b><span>Token, komponen, dan prinsip UI</span></span>
+                  <span class="menu-row__trail"><svg class="icon"><use href="#i-chevron-right"/></svg></span>
+                </button>
+                <button class="menu-row" data-action="help">
+                  <span class="menu-row__icon"><svg class="icon"><use href="#i-help"/></svg></span>
+                  <span class="menu-row__body"><b>Bantuan &amp; dukungan</b><span>FAQ dan kontak tim</span></span>
+                  <span class="menu-row__trail"><svg class="icon"><use href="#i-chevron-right"/></svg></span>
+                </button>
+                <button class="menu-row menu-row--danger" data-action="logout">
+                  <span class="menu-row__icon"><svg class="icon"><use href="#i-logout"/></svg></span>
+                  <span class="menu-row__body"><b>Keluar</b><span>Masih ada <span class="js-pending">3</span> entri menunggu</span></span>
+                  <span class="menu-row__trail"><svg class="icon"><use href="#i-chevron-right"/></svg></span>
+                </button>
+              </div>
+
+              <p class="version">CRABHUB MOBILE 1.0.0 · BUILD 26</p>
+            </section>
+
+            <section class="screen" id="screen-pengaturan" aria-labelledby="settingsTitle">
+              <header class="appbar">
+                <button class="icon-btn appbar__back" data-back aria-label="Kembali">
+                  <svg class="icon"><use href="#i-chevron-left"/></svg>
+                </button>
+                <div class="appbar__text">
+                  <p class="eyebrow">Preferensi</p>
+                  <h1 id="settingsTitle">Pengaturan</h1>
+                </div>
+              </header>
+
+              <p class="group-label">Akun</p>
+              <div class="set-card">
+                <div class="set-row">
+                  <div class="set-row__body"><b>Nama</b><span class="js-user-name">Nadia Rahman</span></div>
+                  <button class="icon-btn" data-action="edit-profile" aria-label="Ubah nama"><svg class="icon"><use href="#i-edit"/></svg></button>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Email</b><span class="js-user-email">nadia@muarasari.id</span></div>
+                  <button class="icon-btn" data-action="edit-profile" aria-label="Ubah email"><svg class="icon"><use href="#i-edit"/></svg></button>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Nomor WhatsApp</b><span>+62 812 5544 0192</span></div>
+                  <button class="icon-btn" data-action="edit-profile" aria-label="Ubah nomor WhatsApp"><svg class="icon"><use href="#i-edit"/></svg></button>
+                </div>
+              </div>
+
+              <p class="group-label">Operasional <span>Batch B-2026-01</span></p>
+              <div class="set-card">
+                <div class="thresholds">
+                  <div class="threshold"><span>Suhu</span><b>26–32 <small>°C</small></b></div>
+                  <div class="threshold"><span>Salinitas</span><b>15–30 <small>ppt</small></b></div>
+                  <div class="threshold"><span>DO</span><b>≥ 4 <small>mg/L</small></b></div>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Pakan harian</b><span>1× sehari · dicatat per rak</span></div>
+                  <span class="set-row__value">1× / hari</span>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Cek air keseluruhan</b><span>Mingguan · suhu, salinitas, DO</span></div>
+                  <span class="set-row__value">1× / minggu</span>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Masa pembesaran</b><span>Penanda panen otomatis di hari ke-30</span></div>
+                  <span class="set-row__value">30 hari</span>
+                </div>
+              </div>
+
+              <p class="group-label">Notifikasi</p>
+              <div class="set-card">
+                <div class="set-row">
+                  <div class="set-row__body"><b>Pengingat tugas</b><span>Kirim saat tugas belum dikerjakan</span></div>
+                  <button class="switch" role="switch" aria-checked="true" data-toggle aria-label="Pengingat tugas"></button>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Peringatan kualitas air</b><span>Segera saat parameter di luar ambang</span></div>
+                  <button class="switch" role="switch" aria-checked="true" data-toggle aria-label="Peringatan kualitas air"></button>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Ringkasan harian</b><span>Rekap tugas dan apartemen tiap 18.00</span></div>
+                  <button class="switch" role="switch" aria-checked="true" data-toggle aria-label="Ringkasan harian"></button>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Suara notifikasi</b><span>Bunyi saat peringatan masuk</span></div>
+                  <button class="switch" role="switch" aria-checked="false" data-toggle aria-label="Suara notifikasi"></button>
+                </div>
+              </div>
+
+              <p class="group-label">Sinkronisasi</p>
+              <div class="set-card">
+                <div class="set-row">
+                  <div class="set-row__body"><b>Sinkron otomatis</b><span>Kirim antrean saat jaringan tersedia</span></div>
+                  <button class="switch" role="switch" aria-checked="true" data-toggle aria-label="Sinkron otomatis"></button>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Hanya via Wi-Fi</b><span>Hemat kuota di area tambak</span></div>
+                  <button class="switch" role="switch" aria-checked="false" data-toggle aria-label="Sinkron hanya via Wi-Fi"></button>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Mode offline (demo)</b><span>Uji alur kerja tanpa sinyal</span></div>
+                  <button class="switch" role="switch" aria-checked="false" data-toggle data-offline-toggle aria-label="Mode offline"></button>
+                </div>
+                <div class="sync-actions">
+                  <button class="btn btn--primary" data-action="sync">
+                    <svg class="icon"><use href="#i-sync"/></svg>
+                    Sinkronkan sekarang
+                  </button>
+                  <div class="sync-note">
+                    <span><i class="dot"></i><span class="js-sync-text">Tersinkron · baru saja</span></span>
+                    <span class="js-pending">3</span>
+                  </div>
+                </div>
+              </div>
+
+              <p class="group-label">Tampilan</p>
+              <div class="set-card">
+                <div class="set-row">
+                  <div class="set-row__body"><b>Mode gelap</b><span>Nyaman untuk kerja malam</span></div>
+                  <button class="switch" role="switch" aria-checked="false" data-toggle data-theme-toggle aria-label="Mode gelap"></button>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Bahasa</b><span>Istilah tambak dalam Bahasa Indonesia</span></div>
+                  <span class="set-row__value">Indonesia</span>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Ukuran teks</b><span>Mengikuti pengaturan perangkat</span></div>
+                  <span class="set-row__value">Normal</span>
+                </div>
+              </div>
+
+              <p class="group-label">Data &amp; tentang</p>
+              <div class="set-card">
+                <div class="set-row">
+                  <div class="set-row__body"><b>Penyimpanan offline</b><span>24 entri · 86 MB</span></div>
+                  <span class="set-row__value">Aman</span>
+                </div>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Hapus cache foto</b><span>Foto yang sudah terunggah</span></div>
+                  <span class="set-row__value">12 MB</span>
+                </div>
+                <button class="set-row" data-nav="system">
+                  <div class="set-row__body"><b>Panduan desain</b><span>Token, komponen, dan prinsip</span></div>
+                  <span class="menu-row__trail"><svg class="icon"><use href="#i-chevron-right"/></svg></span>
+                </button>
+                <div class="set-row">
+                  <div class="set-row__body"><b>Versi aplikasi</b><span>CrabHub Mobile</span></div>
+                  <span class="set-row__value">1.0.0 (26)</span>
+                </div>
+              </div>
+
+              <p class="version">PERUBAHAN TERSIMPAN OTOMATIS DI PERANGKAT</p>
+            </section>
+
+            <section class="screen" id="screen-system" aria-labelledby="systemTitle">
+              <header class="appbar">
+                <button class="icon-btn appbar__back" data-back aria-label="Kembali">
+                  <svg class="icon"><use href="#i-chevron-left"/></svg>
+                </button>
+                <div class="appbar__text">
+                  <p class="eyebrow">Dokumentasi</p>
+                  <h1 id="systemTitle">Panduan desain</h1>
+                </div>
+              </header>
+
+              <section class="ds-hero">
+                <p class="eyebrow" style="color:rgba(234,245,239,.5)">Design system · v1.0</p>
+                <h2>Tenang, jelas, tahan lapangan.</h2>
+                <p>Dirancang untuk tangan yang basah, sinar matahari langsung, dan sinyal yang hilang. Warna menandai status — bukan dekorasi.</p>
+              </section>
+
+              <div class="ds-block">
+                <div class="ds-block__head"><h3>Warna</h3><span>6 token inti</span></div>
+                <div class="swatches">
+                  <div class="swatch"><div class="swatch__color" style="background:#0e4d3c"></div><div class="swatch__meta"><b>Mangrove</b><span>#0E4D3C</span></div></div>
+                  <div class="swatch"><div class="swatch__color" style="background:#7cd0bc"></div><div class="swatch__meta"><b>Tide</b><span>#7CD0BC</span></div></div>
+                  <div class="swatch"><div class="swatch__color" style="background:#e2603c"></div><div class="swatch__meta"><b>Shell</b><span>#E2603C</span></div></div>
+                  <div class="swatch"><div class="swatch__color" style="background:#f4f5ef"></div><div class="swatch__meta"><b>Sand</b><span>#F4F5EF</span></div></div>
+                  <div class="swatch"><div class="swatch__color" style="background:#0c211a"></div><div class="swatch__meta"><b>Ink</b><span>#0C211A</span></div></div>
+                  <div class="swatch"><div class="swatch__color" style="background:#ffffff"></div><div class="swatch__meta"><b>Surface</b><span>#FFFFFF</span></div></div>
+                </div>
+              </div>
+
+              <div class="ds-block">
+                <div class="ds-block__head"><h3>Tipografi</h3><span>3 peran</span></div>
+                <div class="type-rows">
+                  <div class="type-row"><span class="sample--display">118 g</span><span>Bricolage · 700</span></div>
+                  <div class="type-row"><span class="sample--h1">CrabHouse</span><span>Bricolage · 700</span></div>
+                  <div class="type-row"><span class="sample--body">Pakan pagi · Rak B-02</span><span>Jakarta · 500</span></div>
+                  <div class="type-row"><span class="sample--mono">AP-0142</span><span>JetBrains · 500</span></div>
+                </div>
+              </div>
+
+              <div class="ds-block">
+                <div class="ds-block__head"><h3>Spasi &amp; radius</h3><span>4 pt grid</span></div>
+                <div class="ds-demo">
+                  <div class="ds-token-row"><span>Spasi</span><b>4 · 8 · 12 · 16 · 24</b></div>
+                  <div class="ds-token-row"><span>Radius kartu</span><b>18 / 22 / 26</b></div>
+                  <div class="ds-token-row"><span>Radius kontrol</span><b>13 / 14 / 999</b></div>
+                  <div class="ds-token-row"><span>Target sentuh</span><b>≥ 44 px</b></div>
+                </div>
+              </div>
+
+              <div class="ds-block">
+                <div class="ds-block__head"><h3>Komponen</h3><span>Primitives</span></div>
+                <div class="ds-components">
+                  <div class="ds-demo">
+                    <p class="ds-demo__label">Tombol</p>
+                    <div class="ds-row">
+                      <button class="btn btn--primary btn--sm">Simpan</button>
+                      <button class="btn btn--secondary btn--sm">Batal</button>
+                      <button class="btn btn--soft btn--sm">Tinjau</button>
+                      <button class="btn btn--accent btn--sm">Scan</button>
+                    </div>
+                  </div>
+                  <div class="ds-demo">
+                    <p class="ds-demo__label">Status &amp; sinkronisasi</p>
+                    <div class="ds-row">
+                      <span class="pill pill--success"><svg class="icon"><use href="#i-check"/></svg> Tersinkron</span>
+                      <span class="pill pill--warn"><svg class="icon"><use href="#i-cloud-off"/></svg> Menunggu</span>
+                      <span class="pill pill--danger"><svg class="icon"><use href="#i-alert"/></svg> Bentrok</span>
+                      <span class="pill pill--photo"><svg class="icon"><use href="#i-camera"/></svg> Foto wajib</span>
+                      <span class="pill pill--neutral">Kosong</span>
+                    </div>
+                  </div>
+                  <div class="ds-demo">
+                    <p class="ds-demo__label">Input</p>
+                    <div class="input-wrap">
+                      <svg class="icon"><use href="#i-scale"/></svg>
+                      <input placeholder="Bobot kepiting" value="46" aria-label="Contoh input bobot" />
+                      <span class="suffix">gram</span>
+                    </div>
+                  </div>
+                  <div class="ds-demo">
+                    <p class="ds-demo__label">Kontrol</p>
+                    <div class="ds-row" style="justify-content:space-between">
+                      <div class="ds-row">
+                        <button class="switch" role="switch" aria-checked="true" aria-label="Contoh toggle aktif"></button>
+                        <span style="font-size:10px;font-weight:600;color:var(--text-2)">Sinkron otomatis</span>
+                      </div>
+                      <div class="progress" style="width:88px"><span style="width:78%"></span></div>
+                    </div>
+                  </div>
+                  <div class="ds-demo">
+                    <p class="ds-demo__label">Kartu tugas</p>
+                    <article class="task" style="box-shadow:none;margin:0">
+                      <span class="task__tile task__tile--water"><svg class="icon"><use href="#i-droplet"/></svg></span>
+                      <div class="task__body">
+                        <h3>Cek kualitas air · Rak C-03</h3>
+                        <div class="task__meta"><span><svg class="icon"><use href="#i-clock"/></svg> 09.00</span><span class="pill pill--photo">Foto wajib</span></div>
+                      </div>
+                      <span class="task__check"><svg class="icon"><use href="#i-check"/></svg></span>
+                    </article>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ds-block">
+                <div class="ds-block__head"><h3>Prinsip</h3><span>4 aturan</span></div>
+                <div class="ds-principles">
+                  <div class="ds-principle"><i>01</i><div><b>Satu kartu, satu keputusan</b><p>Setiap kartu hanya membawa satu aksi utama agar cepat dipindai di bawah matahari.</p></div></div>
+                  <div class="ds-principle"><i>02</i><div><b>Warna = status</b><p>Biru muda terisi, hijau siap panen, abu/putih kosong, kuning perlu perhatian. Tidak ada warna tanpa arti.</p></div></div>
+                  <div class="ds-principle"><i>03</i><div><b>Bukti sebelum selesai</b><p>Tombol selesai selalu terhubung ke foto bukti; timestamp tercatat otomatis.</p></div></div>
+                  <div class="ds-principle"><i>04</i><div><b>Offline bukan galat</b><p>Status antrean selalu terlihat. Pekerja tidak pernah mengetik ulang karena ragu.</p></div></div>
+                </div>
+              </div>
+
+              <div class="ds-footer"><b>Signature:</b> peta carapace — satu titik per box, jumlah box mengikuti batch. Terisi, kosong, siap panen, perlu perhatian terbaca dalam satu pandang.</div>
+              <p class="version">CRABHUB DESIGN SYSTEM · 2026</p>
+            </section>
+          <nav class="tabbar" aria-label="Navigasi utama">
+            <button class="tab is-active" data-nav="beranda" aria-label="Beranda">
+              <svg class="icon"><use href="#i-home"/></svg>
+              Beranda
+            </button>
+            <button class="tab" data-nav="crabhouse" aria-label="CrabHouse">
+              <svg class="icon"><use href="#i-grid"/></svg>
+              CrabHouse
+            </button>
+            <button class="tab__scan" data-nav="scan" aria-label="Scan QR apartemen">
+              <span class="scan-fab"><svg class="icon"><use href="#i-scan"/></svg></span>
+              Scan
+            </button>
+            <button class="tab" data-nav="pakan" aria-label="Pakan">
+              <svg class="icon"><use href="#i-feed"/></svg>
+              Pakan
+            </button>
+            <button class="tab" data-nav="profil" aria-label="Profil">
+              <svg class="icon"><use href="#i-user"/></svg>
+              Profil
+            </button>
+          </nav>
+
+          <div class="sheet-layer" id="sheetApt" aria-hidden="true">
+            <div class="sheet-backdrop" data-close-sheet></div>
+            <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="aptTitle">
+              <div class="grabber"></div>
+              <header class="sheet-head">
+                <div>
+                  <p class="eyebrow">Detail apartemen</p>
+                  <h2 id="aptTitle">AP-0142</h2>
+                  <p id="aptSub">Rak B-02 · Batch B-2026-01</p>
+                </div>
+                <button class="icon-btn" data-close-sheet aria-label="Tutup detail apartemen">
+                  <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+              </header>
+
+              <div class="apt-sheet__hero">
+                <span class="qr-mark"><svg class="icon"><use href="#i-qr"/></svg></span>
+                <div>
+                  <h3 id="aptCode">AP-0142</h3>
+                  <p id="aptRack">Rak B-02 · siklus hari ke-18</p>
+                </div>
+                <span class="pill pill--success" id="aptStatus">Terisi</span>
+              </div>
+
+              <div class="detail-grid">
+                <div class="detail-cell"><span>Bobot terakhir</span><b id="aptWeight">118 g</b></div>
+                <div class="detail-cell"><span>Hari pembesaran</span><b id="aptDay">18 / 30</b></div>
+                <div class="detail-cell"><span>Pakan hari ini</span><b id="aptFeed">Sudah · 06.12</b></div>
+                <div class="detail-cell"><span>Cek air terakhir</span><b id="aptWater">2 hari lalu</b></div>
+              </div>
+
+              <div class="sheet-section" id="aptTrend">
+                <div class="section-head" style="margin:0 2px 4px"><h2>Tren bobot</h2><span class="count" id="aptTrendRange"></span></div>
+                <div id="aptTrendChart"></div>
+              </div>
+
+              <div class="sheet-note">
+                <svg class="icon"><use href="#i-shield"/></svg>
+                <span>Data terakhir diperbarui 06.12 · pencatat Nadia Rahman. Foto bukti tersimpan privat.</span>
+              </div>
+
+              <div class="sheet-actions" id="aptActions">
+                <div class="ds-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <button class="btn btn--primary" data-action="feed">
+                    <svg class="icon"><use href="#i-feed"/></svg> Catat pakan
+                  </button>
+                  <button class="btn btn--secondary" data-action="water">
+                    <svg class="icon"><use href="#i-droplet"/></svg> Lapor air
+                  </button>
+                </div>
+                <button class="btn btn--soft btn--block" data-action="harvest">
+                  <svg class="icon"><use href="#i-basket"/></svg> Tandai siap panen
+                </button>
+                <button class="btn btn--danger btn--block" data-action="move-crab">
+                  <svg class="icon"><use href="#i-alert"/></svg> <span id="aptMoveLabel">Pindah ke karantina</span>
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <div class="sheet-layer" id="sheetForm" aria-hidden="true">
+            <div class="sheet-backdrop" data-close-sheet></div>
+            <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+              <div class="grabber"></div>
+              <header class="sheet-head">
+                <div>
+                  <p class="eyebrow" id="formEyebrow"></p>
+                  <h2 id="formTitle"></h2>
+                </div>
+                <button class="icon-btn" data-close-sheet aria-label="Tutup">
+                  <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+              </header>
+
+              <div class="sheet-form" id="formBody"></div>
+
+              <div class="form-error" id="formError" role="alert">
+                <svg class="icon"><use href="#i-alert"/></svg>
+                <span id="formErrorText"></span>
+              </div>
+
+              <div class="sheet-actions">
+                <button class="btn btn--primary btn--block" id="formSave">
+                  <svg class="icon"><use href="#i-check"/></svg> <span id="formSaveLabel">Simpan</span>
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <div class="sheet-layer" id="sheetTakeFeed" aria-hidden="true">
+            <div class="sheet-backdrop" data-close-sheet></div>
+            <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="takeFeedTitle">
+              <div class="grabber"></div>
+              <header class="sheet-head">
+                <div>
+                  <p class="eyebrow">Gudang pakan</p>
+                  <h2 id="takeFeedTitle">Ambil pakan</h2>
+                </div>
+                <button class="icon-btn" data-close-sheet aria-label="Tutup ambil pakan">
+                  <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+              </header>
+
+              <div class="sheet-form">
+                <div class="field">
+                  <label>Jenis pakan</label>
+                  <div class="chip-row" id="feedChips"></div>
+                </div>
+                <div class="field">
+                  <label for="feedQty">Jumlah diambil</label>
+                  <div class="input-wrap">
+                    <svg class="icon"><use href="#i-scale"/></svg>
+                    <input id="feedQty" type="text" inputmode="decimal" autocomplete="off" placeholder="2,5" />
+                    <span class="suffix">kg</span>
+                  </div>
+                </div>
+</div>
+
+              <div class="form-error" id="feedError">
+                <svg class="icon"><use href="#i-alert"/></svg>
+                <span id="feedErrorText"></span>
+              </div>
+
+              <div class="sheet-note">
+                <svg class="icon"><use href="#i-info"/></svg>
+                <span id="feedHint"></span>
+              </div>
+
+              <div class="sheet-actions">
+                <button class="btn btn--primary btn--block" id="feedSave">
+                  <svg class="icon"><use href="#i-check"/></svg> Simpan pengambilan
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <div class="sheet-layer" id="sheetScan" aria-hidden="true">
+            <div class="sheet-backdrop" data-close-sheet></div>
+            <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="scanSheetTitle">
+              <div class="grabber"></div>
+              <header class="sheet-head">
+                <div>
+                  <p class="eyebrow">Hasil pindai</p>
+                  <h2 id="scanSheetTitle">Apartemen ditemukan</h2>
+                  <p id="scanSheetSub">QR terverifikasi · status dicek di perangkat</p>
+                </div>
+                <button class="icon-btn" data-close-sheet aria-label="Tutup hasil pindai">
+                  <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+              </header>
+
+              <div id="scanForm">
+                <div class="apt-sheet__hero">
+                  <span class="qr-mark"><svg class="icon"><use href="#i-qr"/></svg></span>
+                  <div>
+                    <h3 id="scanCode">AP-0120</h3>
+                    <p id="scanRack">Rak B-02 · Batch B-2026-01</p>
+                  </div>
+                  <span class="pill pill--success" id="scanStatus">Kosong</span>
+                </div>
+
+                <div class="form-error" id="scanBlocked">
+                  <svg class="icon"><use href="#i-alert"/></svg>
+                  <span>Apartemen sudah terisi. Satu box hanya untuk satu kepiting — pilih box kosong lain.</span>
+                </div>
+
+                <div class="sheet-form" id="scanInputs">
+                  <div class="field">
+                    <label for="scanWeight">Bobot kepiting masuk</label>
+                    <div class="input-wrap">
+                      <svg class="icon"><use href="#i-scale"/></svg>
+                      <input id="scanWeight" type="number" inputmode="decimal" min="20" max="600" step="1" placeholder="46" />
+                      <span class="suffix">gram</span>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Grade bibit</label>
+                    <div class="chip-row" id="gradeChips">
+                      <button class="chip is-selected" data-grade="FI">FI · Full isi</button>
+                      <button class="chip" data-grade="BS">BS · Barang Sortir</button>
+                      <button class="chip" data-grade="STI">STI · Setengah isi</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-error" id="scanError">
+                  <svg class="icon"><use href="#i-alert"/></svg>
+                  <span>Bobot harus antara 20–600 gram. Periksa timbangan lalu coba lagi.</span>
+                </div>
+
+                <div class="sheet-note">
+                  <svg class="icon"><use href="#i-info"/></svg>
+                  <span>Bobot awal menjadi baseline pertumbuhan. Siklus 30 hari mulai dihitung saat data disimpan.</span>
+                </div>
+
+                <div class="sheet-actions">
+                  <button class="btn btn--primary btn--block" id="scanSave">
+                    <svg class="icon"><use href="#i-check"/></svg> Simpan &amp; masukkan ke box
+                  </button>
+                </div>
+              </div>
+
+              <div class="success-panel" id="scanSuccess">
+                <span class="success-panel__icon"><svg class="icon"><use href="#i-check"/></svg></span>
+                <h3>Tersimpan di perangkat</h3>
+                <p>Entri masuk antrean kirim. Kamu boleh langsung memasukkan kepiting ke box.</p>
+                <div class="success-steps">
+                  <div class="success-step"><i><svg class="icon"><use href="#i-check"/></svg></i> Bobot awal &amp; QR tercatat</div>
+                  <div class="success-step"><i><svg class="icon"><use href="#i-check"/></svg></i> Siklus 30 hari dimulai</div>
+                  <div class="success-step"><i><svg class="icon"><use href="#i-cloud"/></svg></i> Menunggu sinkron otomatis</div>
+                </div>
+                <button class="btn btn--primary btn--block" data-close-sheet>Masukkan kepiting &amp; selesai</button>
+              </div>
+            </section>
+          </div>
+
+          <div class="sheet-layer" id="sheetPhoto" aria-hidden="true">
+            <div class="sheet-backdrop" data-close-sheet></div>
+            <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="photoTitle">
+              <div class="grabber"></div>
+              <header class="sheet-head">
+                <div>
+                  <p class="eyebrow">Bukti kerja</p>
+                  <h2 id="photoTitle">Foto bukti kerja</h2>
+                  <p id="photoTaskName">Cek kualitas air · Rak C-03</p>
+                </div>
+                <button class="icon-btn" data-close-sheet aria-label="Tutup foto bukti">
+                  <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+              </header>
+
+              <div class="photo-zone" id="photoZone">
+                <span class="photo-zone__icon"><svg class="icon"><use href="#i-camera"/></svg></span>
+                <p>Foto wajib sebelum tugas bisa ditandai selesai.</p>
+              </div>
+
+              <div class="sheet-note">
+                <svg class="icon"><use href="#i-clock"/></svg>
+                <span>Waktu dan lokasi dicatat otomatis. Foto disimpan lokal dulu bila sinyal hilang.</span>
+              </div>
+
+              <div class="sheet-actions">
+                <button class="btn btn--accent btn--block" id="photoTake">
+                  <svg class="icon"><use href="#i-camera"/></svg> Ambil foto
+                </button>
+                <button class="btn btn--primary btn--block" id="photoComplete" disabled>
+                  <svg class="icon"><use href="#i-check"/></svg> Selesaikan tugas
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <div class="sheet-layer" id="sheetNotif" aria-hidden="true">
+            <div class="sheet-backdrop" data-close-sheet></div>
+            <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="notifTitle">
+              <div class="grabber"></div>
+              <header class="sheet-head">
+                <div>
+                  <p class="eyebrow">Pemberitahuan</p>
+                  <h2 id="notifTitle">Notifikasi</h2>
+                  <p>Pengingat tugas &amp; peringatan dini</p>
+                </div>
+                <button class="icon-btn" data-close-sheet aria-label="Tutup notifikasi">
+                  <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+              </header>
+
+              <div class="notif-list">
+                <article class="notif notif--unread">
+                  <span class="notif__icon notif__icon--warn"><svg class="icon"><use href="#i-droplet"/></svg></span>
+                  <div class="notif__body">
+                    <b>DO rendah di Rak C-03</b>
+                    <p>AP-0251 di 3,8 mg/L. Cek aerasi dan catat tindakan.</p>
+                  </div>
+                  <span class="notif__time">06.40</span>
+                </article>
+                <article class="notif notif--unread">
+                  <span class="notif__icon"><svg class="icon"><use href="#i-clock"/></svg></span>
+                  <div class="notif__body">
+                    <b>Cek air mingguan jatuh tempo</b>
+                    <p>Parameter semua rak belum dicatat minggu ini.</p>
+                  </div>
+                  <span class="notif__time">07.05</span>
+                </article>
+                <article class="notif">
+                  <span class="notif__icon"><svg class="icon"><use href="#i-check"/></svg></span>
+                  <div class="notif__body">
+                    <b>Sinkron selesai</b>
+                    <p>18 entri berhasil dikirim ke dashboard owner.</p>
+                  </div>
+                  <span class="notif__time">06.20</span>
+                </article>
+                <article class="notif">
+                  <span class="notif__icon"><svg class="icon"><use href="#i-basket"/></svg></span>
+                  <div class="notif__body">
+                    <b>AP-0320 siap panen</b>
+                    <p>Mencapai hari ke-30. Siapkan penimbangan akhir.</p>
+                  </div>
+                  <span class="notif__time">Kemarin</span>
+                </article>
+              </div>
+
+              <div class="sheet-actions">
+                <button class="btn btn--soft btn--block" data-action="mark-read">Tandai semua dibaca</button>
+              </div>
+            </section>
+          </div>
+
+          <div class="toast" id="toast" role="status" aria-live="polite">
+            <svg class="icon"><use href="#i-check"/></svg>
+            <span id="toastText">Tersimpan</span>
+          </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="notes">
+        <p class="kicker">Signature</p>
+        <h3>Peta carapace per batch.</h3>
+        <p>Satu titik = satu apartemen. Terisi, kosong, siap panen, dan perlu perhatian terbaca dalam satu pandang — tanpa membuka daftar.</p>
+        <ul>
+          <li>Navigasi 5 tab, aksi utama di tengah.</li>
+          <li>Warna selalu berarti status.</li>
+          <li>Status sinkron selalu terlihat.</li>
+          <li>Foto dulu, baru selesai.</li>
+        </ul>
+      </aside>
+    </main>
+  </div>
+
+  <script src="../shared/auth.js"></script>
+  <script src="../shared/trend-data.js"></script>
+  <script src="../shared/charts.js"></script>
+  <script src="app.js?v=20"></script>
+</body>
+</html>
