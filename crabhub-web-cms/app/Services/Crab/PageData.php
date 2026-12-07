@@ -34,7 +34,7 @@ final class PageData
     public function has(string $key): bool
     {
         return in_array($key, ['batches', 'apartments', 'alerts', 'tasksToday', 'feedStock', 'farm', 'workers', 'racks',
-            'stockAdjustments', 'manualEntries', 'responsibilities', 'menus', 'thresholds', 'purchases', 'lastBoxNo'], true);
+            'stockAdjustments', 'manualEntries', 'responsibilities', 'menus', 'thresholds', 'purchases', 'lastBoxNo', 'weightTrend'], true);
     }
 
     public function get(string $key): mixed
@@ -181,6 +181,22 @@ final class PageData
         }
 
         return $alerts;
+    }
+
+    /**
+     * Rata-rata bobot sampel per hari batch pilihan (Beranda › Tren bobot): [[hari, gram], ...] urut hari.
+     * Hari 1 = tanggal mulai batch, sama dengan batches().day.
+     */
+    public function weightTrend(): array
+    {
+        $batch = $this->batchId();
+
+        return $batch === null ? [] : array_map(static fn (array $r): array => [(int) $r['day'], (float) $r['g']], $this->db->query(
+            'SELECT w.captured_at::date - b.start_date + 1 AS day, round(avg(w.weight_g), 1) AS g
+             FROM crab_weight_samples w JOIN crab_batch_headers_all b ON b.batch_header_id = w.batch_header_id
+             WHERE w.batch_header_id = ? GROUP BY 1 ORDER BY 1',
+            [$batch],
+        )->getResultArray());
     }
 
     /** shortcut: eksekusi tugas harian datang dari aplikasi mobile (belum ada); halaman menampilkan keadaan kosong. */

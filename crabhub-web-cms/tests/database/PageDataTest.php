@@ -128,6 +128,22 @@ final class PageDataTest extends CIUnitTestCase
         $this->assertSame([], $this->data($closed)->manualEntries(), 'batch selesai pada seed tidak punya entri');
     }
 
+    public function testWeightTrendAveragesSamplesPerBatchDay(): void
+    {
+        [$active, , $closed] = array_column($this->data()->batches(), 'id');
+        $b = $this->db->query('SELECT batch_header_id, start_date FROM crab_batch_headers_all WHERE batch_num = ?', [$active])->getRow();
+        $byDay = [];
+        foreach ($this->db->query('SELECT weight_g, captured_at FROM crab_weight_samples WHERE batch_header_id = ?', [$b->batch_header_id])->getResult() as $w) {
+            $byDay[(new DateTime($b->start_date))->diff(new DateTime(substr($w->captured_at, 0, 10)))->days + 1][] = (float) $w->weight_g;
+        }
+        ksort($byDay);
+        $expected = array_map(static fn (int $day, array $g): array => [$day, round(array_sum($g) / count($g), 1)], array_keys($byDay), $byDay);
+
+        $this->assertNotEmpty($expected, 'seed punya sampel bobot batch berjalan');
+        $this->assertEqualsWithDelta($expected, $this->data()->weightTrend(), 0.051);
+        $this->assertSame([], $this->data($closed)->weightTrend(), 'batch tanpa sampel');
+    }
+
     /** Halaman Peran memakai DB yang sama dengan MenuAccess; isinya harus sama dengan kontrak stub. */
     public function testPeranMatchesStubContract(): void
     {

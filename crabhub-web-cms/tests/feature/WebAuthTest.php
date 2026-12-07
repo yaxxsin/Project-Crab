@@ -198,7 +198,7 @@ final class WebAuthTest extends CIUnitTestCase
 
     public static function ajaxProvider(): iterable
     {
-        yield 'beranda' => ['beranda', ['batches', 'apartments', 'alerts', 'tasksToday', 'feedStock']];
+        yield 'beranda' => ['beranda', ['batches', 'apartments', 'alerts', 'tasksToday', 'feedStock', 'weightTrend']];
         yield 'budidaya' => ['budidaya', ['batches', 'apartments']];
         yield 'pakan' => ['pakan', ['batches', 'feedStock', 'purchases']];
         yield 'analitik' => ['analitik', ['batches', 'apartments', 'costs']];

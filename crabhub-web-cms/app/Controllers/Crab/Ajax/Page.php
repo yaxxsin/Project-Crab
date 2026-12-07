@@ -13,7 +13,7 @@ class Page extends BaseController
 {
     /** Kunci data per halaman; disamakan dengan pemakaian di public/assets/crab/js/<halaman>.js. */
     private const PAGES = [
-        'beranda'      => ['batches', 'apartments', 'alerts', 'tasksToday', 'feedStock'],
+        'beranda'      => ['batches', 'apartments', 'alerts', 'tasksToday', 'feedStock', 'weightTrend'],
         'budidaya'     => ['batches', 'apartments'],
         'pakan'        => ['batches', 'feedStock', 'purchases'],
         'analitik'     => ['batches', 'apartments', 'costs'],
