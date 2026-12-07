@@ -10,6 +10,42 @@ final class FeedService extends TenantService
 {
     public const REASONS = ['hitung', 'rusak', 'tumpah', 'kedaluwarsa', 'lainnya'];
 
+    /** Jenis pakan baru (satuan kg, stok 0); nama unik per perusahaan, kode PKN-0001… dibuat server. */
+    public function addItem(string $name, string $type, float $minStock): array
+    {
+        return $this->tx(function () use ($name, $type, $minStock): array {
+            $company = $this->user['company_id'];
+            $this->db->query('SELECT pg_advisory_xact_lock(hashtext(?))', ['mtl_items_all:' . $company]); // nomor kode tidak balapan
+            if ($this->db->query("SELECT 1 FROM mtl_items_all WHERE company_id = ? AND item_category = 'FEED' AND enabled_flag AND lower(item_name) = lower(?)", [$company, $name])->getRow()) {
+                throw new RuleException('ITEM_EXISTS', "Pakan {$name} sudah ada.");
+            }
+            $no  = (int) $this->db->query("SELECT coalesce(max(substring(item_code FROM 5)::int), 0) AS n FROM mtl_items_all WHERE company_id = ? AND item_code ~ '^PKN-[0-9]+$'", [$company])->getRow()->n;
+            $row = ['company_id' => $company, 'item_code' => sprintf('PKN-%04d', $no + 1), 'item_name' => $name, 'item_category' => 'FEED',
+                'item_type' => $type === '' ? null : $type, 'primary_uom_code' => 'KG', 'min_stock_qty' => $minStock,
+                'created_by' => $this->user['user_id'], 'last_updated_by' => $this->user['user_id']];
+            $this->db->table('mtl_items_all')->insert($row);
+            $this->audit('mtl_items_all', $this->db->insertID(), 'INSERT', null, $row);
+
+            return ['item' => $name, 'code' => $row['item_code']];
+        });
+    }
+
+    /** Hapus = enabled_flag false (riwayat transaksi tetap); ditolak bila masih ada stok di gudang mana pun, termasuk gudang batch. */
+    public function removeItem(int $itemId): array
+    {
+        return $this->tx(function () use ($itemId): array {
+            $item  = $this->feed($itemId);
+            $stock = (float) $this->db->query('SELECT coalesce(sum(onhand_qty), 0) AS n FROM mtl_onhand_quantities WHERE company_id = ? AND item_id = ?', [$this->user['company_id'], $itemId])->getRow()->n;
+            if ($stock > 0) {
+                throw new RuleException('ITEM_HAS_STOCK', "Stok {$item['item_name']} masih " . str_replace('.', ',', (string) round($stock, 3)) . ' ' . strtolower($item['primary_uom_code']) . '. Sesuaikan ke 0 dulu sebelum dihapus.');
+            }
+            $this->db->table('mtl_items_all')->where('item_id', $itemId)->update($this->touch(['enabled_flag' => false]));
+            $this->audit('mtl_items_all', $itemId, 'DELETE', ['item_name' => $item['item_name']]);
+
+            return ['item' => $item['item_name']];
+        });
+    }
+
     public function receive(int $itemId, float $qty, float $price, string $note): array
     {
         return $this->tx(function () use ($itemId, $qty, $price, $note): array {
@@ -56,7 +92,7 @@ final class FeedService extends TenantService
     private function feed(int $itemId): array
     {
         return $this->db->query(
-            "SELECT item_id, item_name, primary_uom_code FROM mtl_items_all WHERE company_id = ? AND item_id = ? AND item_category = 'FEED' AND enabled_flag",
+            "SELECT item_id, item_name, primary_uom_code FROM mtl_items_all WHERE company_id = ? AND item_id = ? AND item_category = 'FEED' AND enabled_flag FOR UPDATE", // hapus vs penerimaan tidak balapan
             [$this->user['company_id'], $itemId],
         )->getRowArray() ?? throw new RuleException('ITEM_NOT_FOUND', 'Item pakan tidak ditemukan.', 404);
     }

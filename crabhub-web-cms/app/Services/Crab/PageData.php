@@ -20,6 +20,7 @@ final class PageData
     private const BATCH_STATUS = ['ACTIVE' => 'berjalan', 'HARVESTING' => 'berjalan', 'CLOSED' => 'selesai', 'DRAFT' => 'direncanakan'];
     private const WEEKDAYS     = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
     private const MONTHS       = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    private const SR_TARGET    = 90; // PRD: SR ≥ 90%; di bawahnya jadi peringatan dini
 
     private BaseConnection $db;
     private ?array $batches = null;
@@ -142,7 +143,7 @@ final class PageData
         }, $rows);
     }
 
-    /** Peringatan dini: air di luar ambang (cek terakhir per rak), box siap panen, stok pakan menipis. */
+    /** Peringatan dini: air di luar ambang (cek terakhir per rak), SR batch berjalan < 90%, box siap panen, stok pakan menipis. */
     public function alerts(): array
     {
         $alerts = [];
@@ -158,6 +159,13 @@ final class PageData
             if ($w['is_out_of_range'] === 't') {
                 $alerts[] = ['id' => 'air-' . $w['rack_code'], 'level' => 'danger', 'title' => "Kualitas air Rak {$w['rack_code']} di luar ambang",
                     'detail' => trim($this->waterSummary($w) . '. ' . ($w['action_advice'] ?? '')) . ' (' . $this->when($w['captured_at']) . ')', 'apt' => null];
+            }
+        }
+
+        foreach ($this->batchRows() as $b) {
+            if ($b['status'] === 'berjalan' && $b['sr'] !== null && $b['sr'] < self::SR_TARGET) {
+                $alerts[] = ['id' => 'sr-' . $b['id'], 'level' => 'danger', 'title' => "Survival rate {$b['id']} " . $this->num($b['sr']) . '%',
+                    'detail' => 'Di bawah target ' . self::SR_TARGET . '%. Periksa catatan mortalitas dan kualitas air rak.', 'apt' => null];
             }
         }
 
