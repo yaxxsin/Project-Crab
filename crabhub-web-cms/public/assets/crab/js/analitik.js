@@ -51,7 +51,7 @@
         return (x - y) * st.dir;
       });
       tbody.innerHTML = rows.length
-        ? rows.map((a) => `<tr><td class="mono">${a.code}</td><td>Rak ${a.rack}</td><td class="num">${fmt.idr(a.costIdr)}</td><td class="num">${a.revenueIdr == null ? '—' : fmt.idr(a.revenueIdr)}</td><td>${profitPill(a.profit)}</td></tr>`).join('')
+        ? rows.map((a) => `<tr><td class="mono">${esc(a.code)}</td><td>Rak ${esc(a.rack)}</td><td class="num">${fmt.idr(a.costIdr)}</td><td class="num">${a.revenueIdr == null ? '—' : fmt.idr(a.revenueIdr)}</td><td>${profitPill(a.profit)}</td></tr>`).join('')
         : '<tr><td colspan="5"><div class="empty"><b>Tidak ada apartemen yang cocok</b><span>Periksa kode yang dicari.</span></div></td></tr>';
       host.querySelector('[data-count]').textContent = rows.length + ' apartemen';
       host.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === st.key)));

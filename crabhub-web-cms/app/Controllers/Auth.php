@@ -10,6 +10,12 @@ class Auth extends BaseController
 {
     private const DEMO_PASSWORD = 'crabhub-demo';
 
+    /** Sandi demo ada di git: login stub hanya untuk mesin dev & tes, tidak pernah di server. */
+    public static function stubLoginAllowed(string $env = ENVIRONMENT): bool
+    {
+        return in_array($env, ['development', 'testing'], true);
+    }
+
     public function login()
     {
         if (session('user')) {
@@ -24,6 +30,10 @@ class Auth extends BaseController
 
     public function attempt()
     {
+        if (! self::stubLoginAllowed()) {
+            return redirect()->back()->with('error', 'Login belum tersedia di lingkungan ini.');
+        }
+
         $email    = strtolower(trim((string) $this->request->getPost('email')));
         $password = (string) $this->request->getPost('password');
 

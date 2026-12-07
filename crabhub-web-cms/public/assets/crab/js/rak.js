@@ -97,7 +97,7 @@
       return `<tr data-rack="${esc(r.code)}">
           <td><b>Rak ${esc(r.code)}</b>${r.note ? `<div class="field-hint">${esc(r.note)}</div>` : ''}</td>
           <td>${r.isQuarantine ? '<span class="pill pill--amber">Karantina</span>' : '<span class="pill pill--primary">Produksi</span>'}</td>
-          <td class="num">${boxes.length}${r.capacity ? ` <span class="muted">/ ${r.capacity}</span>` : ''}</td>
+          <td class="num">${boxes.length}${r.capacity ? ` <span class="muted">/ ${esc(r.capacity)}</span>` : ''}</td>
           <td class="num">${filled} / ${boxes.length - filled}</td>
           <td>${keepers.length ? esc(keepers.join(', ')) : '<span class="muted">—</span>'}</td>
           <td class="num"><div class="row rak-actions">
@@ -141,7 +141,7 @@
   }
 
   function openGenerate(trigger, preset) {
-    const options = data.racks.map((r) => `<option value="${esc(r.code)}"${r.code === preset ? ' selected' : ''}>Rak ${esc(r.code)}${r.isQuarantine ? ' (karantina)' : ''} · ${boxesOf(r.code).length}/${r.capacity}</option>`).join('');
+    const options = data.racks.map((r) => `<option value="${esc(r.code)}"${r.code === preset ? ' selected' : ''}>Rak ${esc(r.code)}${r.isQuarantine ? ' (karantina)' : ''} · ${boxesOf(r.code).length}/${esc(r.capacity)}</option>`).join('');
     const body = CH.ui.modal.open('Generate box', `<form novalidate>
       ${formField('gRack', 'Rak', `<select class="select" id="gRack"><option value="">Pilih rak…</option>${options}</select>`)}
       ${formField('gCount', 'Jumlah box', '<input class="input" id="gCount" inputmode="numeric" value="10" />', `1–${MAX_GENERATE} box, status kosong. Box karantina harus tetap minimal 10% dari total.`)}

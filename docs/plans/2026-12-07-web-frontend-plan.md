@@ -84,6 +84,15 @@ Catatan untuk backend: `CH.racks()` dan logika karantina di `data.js`/`beranda.j
 2. **Cek di browser** (preview `crabhub-web`, port 8080) per halaman: tampilan sama dengan mockup, tema terang/gelap, lebar ≥1280 px dan <1100 px (sidebar ikon), konsol bersih, semua panggilan `/crab/ajax/*` 200.
 3. **Selesai** bila semua menu PRD §5.3 bisa diklik dengan data stub dan tidak ada sisa `#hash`/`auth.js`.
 
+**Realisasi (07-12-2026):** `App\Libraries\MenuAccess` membaca matriks hak (stub `page-peran.json`, cerminan `fnd_resp_role`)
+dan dipakai oleh `MenuAccessFilter` (403 halaman / 403 JSON di `/crab/ajax/*`), layout (sidebar & tab), serta
+`CH.auth.can(menuId, flag)` di JS. Manajer: tanpa `analitik` dan `profil.akun` (tambah/nonaktifkan pekerja tersembunyi).
+
+**Audit keamanan (07-12-2026):** tidak ada bypass `MenuAccessFilter` (26 variasi URL diuji). Perbaikan: login stub hanya
+di `development`/`testing` (`Auth::stubLoginAllowed`); semua data server yang masuk HTML lewat `esc()` (teks dari HP
+pekerja tampil ke owner), `fmt.g` memaksa angka. Untuk deploy: `cookie.secure=true`, `app.proxyIPs`, dan CSP dengan
+nonce (dua skrip inline) — lihat `.env.example`.
+
 ## Di luar cakupan plan ini
 
 - Backend nyata (migrasi, model, service, auth token mobile) — plan terpisah setelah frontend disetujui.

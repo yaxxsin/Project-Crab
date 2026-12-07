@@ -36,13 +36,13 @@
       let rows = data.apartments.filter((a) => (st.rack === 'all' || a.rack === st.rack) && (st.status === 'all' || a.status === st.status));
       if (st.key) rows = rows.slice().sort(cmp(st.key, st.dir));
       const body = rows.length
-        ? rows.map((a) => `<tr data-row="${a.code}" tabindex="0"><td class="mono">${a.code}</td><td>Rak ${a.rack}</td><td>${CH.ui.statusPill(a.status)}</td><td class="num">${fmt.g(a.weightG)}</td><td class="num">${a.day == null ? '—' : a.day}</td><td>${a.lastFeed || '—'}</td><td>${a.lastWaterCheck || '—'}</td></tr>`).join('')
+        ? rows.map((a) => `<tr data-row="${esc(a.code)}" tabindex="0"><td class="mono">${esc(a.code)}</td><td>Rak ${esc(a.rack)}</td><td>${CH.ui.statusPill(a.status)}</td><td class="num">${fmt.g(a.weightG)}</td><td class="num">${a.day == null ? '—' : esc(a.day)}</td><td>${esc(a.lastFeed || '—')}</td><td>${esc(a.lastWaterCheck || '—')}</td></tr>`).join('')
         : '';
       host.innerHTML = `
         <div class="toolbar">
           <div class="row row--wrap" role="group" aria-label="Filter rak">
             <button class="chip" data-rack="all" aria-pressed="${st.rack === 'all'}">Semua rak</button>
-            ${CH.racks().map((r) => `<button class="chip" data-rack="${r}" aria-pressed="${st.rack === r}">Rak ${r}</button>`).join('')}
+            ${CH.racks().map((r) => `<button class="chip" data-rack="${esc(r)}" aria-pressed="${st.rack === r}">Rak ${esc(r)}</button>`).join('')}
           </div>
           <label class="field" style="margin-left:auto"><span class="sr">Status</span>
             <select class="select" data-status aria-label="Filter status"><option value="all">Semua status</option>${STATUSES.map((s) => `<option value="${s}"${st.status === s ? ' selected' : ''}>${CH.ui.statusLabel[s]}</option>`).join('')}</select></label>
@@ -88,16 +88,16 @@
     const RACKS = CH.racks();
     function draw() {
       const rack = RACKS[page];
-      const labels = data.apartments.filter((a) => a.rack === rack).map((a) => `<div class="qr-label">${qrSvg(a.code)}<span class="mono">${a.code}</span></div>`).join('');
+      const labels = data.apartments.filter((a) => a.rack === rack).map((a) => `<div class="qr-label">${qrSvg(a.code)}<span class="mono">${esc(a.code)}</span></div>`).join('');
       host.innerHTML = `
         <div class="row row--between row--wrap">
           <div class="row"><button class="btn btn--sm" data-page="-1" ${page === 0 ? 'disabled' : ''} aria-label="Lembar sebelumnya">‹ Sebelumnya</button>
-            <b>Lembar ${page + 1} dari ${RACKS.length} · Rak ${rack}</b>
+            <b>Lembar ${page + 1} dari ${RACKS.length} · Rak ${esc(rack)}</b>
             <button class="btn btn--sm" data-page="1" ${page === RACKS.length - 1 ? 'disabled' : ''} aria-label="Lembar berikutnya">Berikutnya ›</button></div>
           <div class="row"><button class="btn btn--sm" data-toast="Lembar dikirim ke printer (contoh)"><svg class="icon"><use href="#i-print"/></svg>Cetak</button>
             <button class="btn btn--sm btn--primary" data-toast="Label QR satu batch diunduh (contoh)"><svg class="icon"><use href="#i-download"/></svg>Unduh semua</button></div>
         </div>
-        <div class="qr-sheet" aria-label="Pratinjau label QR rak ${rack}">${labels}</div>`;
+        <div class="qr-sheet" aria-label="Pratinjau label QR rak ${esc(rack)}">${labels}</div>`;
     }
     draw();
     host.addEventListener('click', (e) => {
@@ -181,7 +181,7 @@
   CH.router.register('budidaya', {
     render(root) {
       const sel = data.batches.find((b) => b.id === CH.store.batchId);
-      const batchRows = data.batches.map((b) => `<tr${b.id === sel.id ? ' class="is-selected"' : ''}><td class="mono">${b.id}</td><td>${esc(b.name)}</td><td><span class="pill ${BATCH_PILL[b.status]}">${b.status[0].toUpperCase() + b.status.slice(1)}</span></td><td class="num">${b.status === 'direncanakan' ? '—' : 'Hari ' + b.day + ' / ' + b.totalDays}</td><td class="num">${b.apartments}</td><td class="num">${b.sr ? fmt.pct(b.sr) : '—'}</td></tr>`).join('');
+      const batchRows = data.batches.map((b) => `<tr${b.id === sel.id ? ' class="is-selected"' : ''}><td class="mono">${esc(b.id)}</td><td>${esc(b.name)}</td><td><span class="pill ${BATCH_PILL[b.status]}">${esc(b.status[0].toUpperCase() + b.status.slice(1))}</span></td><td class="num">${b.status === 'direncanakan' ? '—' : 'Hari ' + esc(b.day) + ' / ' + esc(b.totalDays)}</td><td class="num">${esc(b.apartments)}</td><td class="num">${b.sr ? fmt.pct(b.sr) : '—'}</td></tr>`).join('');
       const running = sel.status === 'berjalan';
       root.innerHTML = `<div class="grid">
         <div class="card card--flush col-12"><div class="section-head card-pad"><h2>Batch budidaya</h2><button class="btn btn--primary" data-new><svg class="icon"><use href="#i-plus"/></svg>Buat batch</button></div>

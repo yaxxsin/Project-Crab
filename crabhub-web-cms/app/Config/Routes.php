@@ -7,7 +7,7 @@ $routes->get('login', 'Auth::login');
 $routes->post('login', 'Auth::attempt');
 $routes->post('logout', 'Auth::logout');
 
-$routes->group('', ['filter' => 'auth'], static function (RouteCollection $routes): void {
+$routes->group('', ['filter' => ['auth', 'menu']], static function (RouteCollection $routes): void {
     $routes->get('/', static fn () => redirect()->to('/beranda'));
     $routes->get('beranda', 'Crab\Dashboard::index');
     $routes->get('budidaya', 'Crab\Batch::index');

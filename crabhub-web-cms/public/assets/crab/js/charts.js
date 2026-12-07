@@ -45,7 +45,7 @@ CH.charts = (function () {
       : '';
     const xs = [...new Set(allPoints.map((p) => p[0]))].sort((a, b) => a - b);
     const cell = (s, d) => { const p = s.points.find((q) => q[0] === d); return p ? num(p[1]) + esc(unit) : '—'; };
-    const table = `<details class="chart-table"><summary>Lihat data</summary><div class="chart-table__scroll"><table><thead><tr><th>Hari</th>${series.map((s) => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>${xs.map((d) => `<tr><td>${d}</td>${series.map((s) => `<td>${cell(s, d)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+    const table = `<details class="chart-table"><summary>Lihat data</summary><div class="chart-table__scroll"><table><thead><tr><th>Hari</th>${series.map((s) => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>${xs.map((d) => `<tr><td>${esc(d)}</td>${series.map((s) => `<td>${cell(s, d)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
     const meta = esc(JSON.stringify({ series, unit, W, H, xMin, xMax, min: opts.min, max: opts.max, xs }));
 
     return `<div class="chart-wrap" data-chart="${meta}"><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(opts.label || 'Grafik garis')}">${grid}${band}${paths}${ticks}<g class="chart-hover"></g></svg><div class="chart-tip" hidden></div>${legend}${table}</div>`;

@@ -88,6 +88,13 @@ final class WebAuthTest extends CIUnitTestCase
         $this->assertNull(session('user'));
     }
 
+    public function testStubLoginOnlyOnDevAndTest(): void
+    {
+        $this->assertTrue(\App\Controllers\Auth::stubLoginAllowed('development'));
+        $this->assertTrue(\App\Controllers\Auth::stubLoginAllowed('testing'));
+        $this->assertFalse(\App\Controllers\Auth::stubLoginAllowed('production'));
+    }
+
     public function testLoginWithoutCsrfTokenIsRejected(): void
     {
         $this->expectException(SecurityException::class);
@@ -136,6 +143,52 @@ final class WebAuthTest extends CIUnitTestCase
             $result->assertOK();
             $this->assertStringContainsString('<main id="view" tabindex="-1" data-page="' . $slug . '"', $result->getBody());
         }
+    }
+
+    private function manager(): array
+    {
+        return ['email' => 'nadia@muarasari.id', 'name' => 'Nadia Rahman', 'initials' => 'NR', 'role' => 'manager', 'roleLabel' => 'Manajer'];
+    }
+
+    /** PRD §3: manajer = owner tanpa Analitik keuangan & Kelola akun; ditolak di halaman dan endpoint data. */
+    public function testManagerIsDeniedAnalyticsAndAccountManagement(): void
+    {
+        foreach (['/analitik', '/profil/peran'] as $uri) {
+            $result = $this->withSession(['user' => $this->manager()])->get($uri);
+            $result->assertStatus(403);
+            $result->assertSee('Akses ditolak');
+        }
+        foreach (['/crab/ajax/analitik', '/crab/ajax/peran'] as $uri) {
+            $result = $this->withSession(['user' => $this->manager()])->get($uri);
+            $result->assertStatus(403);
+            $this->assertSame(['message'], array_keys(json_decode($result->getJSON(), true)), 'tidak ada data yang bocor');
+        }
+    }
+
+    public function testManagerNavigationHidesDeniedMenus(): void
+    {
+        $body = $this->withSession(['user' => $this->manager()])->get('/profil')->getBody();
+
+        $this->assertStringNotContainsString('data-page="analitik"', $body);
+        $this->assertStringNotContainsString('profil/peran', $body, 'tab Peran & akses tersembunyi');
+        $this->assertStringNotContainsString('class="tabs subnav"', $body, 'baris tab hilang bila tinggal satu');
+        $this->assertStringContainsString('"profil.pengaturan":"RIED"', $body);
+        $this->assertStringNotContainsString('"profil.akun"', $body);
+    }
+
+    public function testManagerCanOpenOperationalPages(): void
+    {
+        foreach (['/beranda', '/budidaya', '/budidaya/rak', '/pakan/penyesuaian', '/catatan/input-manual', '/profil', '/crab/ajax/rak', '/crab/ajax/shell'] as $uri) {
+            $this->withSession(['user' => $this->manager()])->get($uri)->assertOK();
+        }
+    }
+
+    public function testOwnerSeesAllMenus(): void
+    {
+        $body = $this->withSession(['user' => $this->owner()])->get('/beranda')->getBody();
+
+        $this->assertStringContainsString('data-page="analitik"', $body);
+        $this->withSession(['user' => $this->owner()])->get('/profil/peran')->assertOK();
     }
 
     public function testSubpagesRenderWithParentMenuActive(): void

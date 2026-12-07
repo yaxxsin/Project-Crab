@@ -37,11 +37,11 @@
   function reviewPanel() {
     const open = pending();
     const done = data.conflicts.filter((c) => c.status === 'selesai');
-    const card = (c) => `<article class="card conflict" data-id="${c.id}">
-      <div class="row row--between row--wrap"><div><b class="mono">${c.apt}</b> <span class="muted">· ${esc(c.worker)}</span></div><span class="pill pill--danger">Perlu ditinjau</span></div>
+    const card = (c) => `<article class="card conflict" data-id="${esc(c.id)}">
+      <div class="row row--between row--wrap"><div><b class="mono">${esc(c.apt)}</b> <span class="muted">· ${esc(c.worker)}</span></div><span class="pill pill--danger">Perlu ditinjau</span></div>
       <p class="conflict__entry">${esc(c.entry)}</p><p class="muted">${esc(c.reason)}</p>
       <div class="row row--wrap" style="margin-top:12px"><button class="btn btn--sm btn--primary" data-act="terima">Terima</button><button class="btn btn--sm" data-act="gabung">Gabungkan</button><button class="btn btn--sm btn--danger" data-act="tolak">Tolak…</button></div></article>`;
-    const doneRows = done.map((c) => `<tr><td class="mono">${c.apt}</td><td>${esc(c.entry)}</td><td><span class="pill pill--success">${RESOLUTION[c.resolution]}</span></td><td class="muted">${esc(c.note || '—')}</td></tr>`).join('');
+    const doneRows = done.map((c) => `<tr><td class="mono">${esc(c.apt)}</td><td>${esc(c.entry)}</td><td><span class="pill pill--success">${RESOLUTION[c.resolution]}</span></td><td class="muted">${esc(c.note || '—')}</td></tr>`).join('');
     return `<div class="stack">${open.length ? open.map(card).join('') : '<div class="card empty"><b>Semua entri sudah ditinjau</b><span>Tidak ada entri bentrok yang menunggu keputusan.</span></div>'}</div>
       ${done.length ? `<div class="section-head" style="margin-top:24px"><h2>Selesai</h2><span class="count">${done.length} entri</span></div><div class="card card--flush"><div class="table-wrap"><table class="table"><thead><tr><th>Apartemen</th><th>Entri</th><th>Keputusan</th><th>Alasan</th></tr></thead><tbody>${doneRows}</tbody></table></div></div>` : ''}`;
   }
@@ -50,14 +50,14 @@
     const workers = [...new Set(data.photos.map((p) => p.worker))];
     const dates = [...new Set(data.photos.map((p) => p.date))];
     const list = data.photos.filter((p) => (state.worker === 'all' || p.worker === state.worker) && (state.date === 'all' || p.date === state.date));
-    const tiles = list.map((p, i) => `<button class="photo" data-photo="${p.id}" aria-label="Foto ${esc(p.task)} ${p.apt}, ${esc(p.worker)}"><span class="photo__img photo__img--${i % 4}"><svg class="icon"><use href="#i-camera"/></svg></span><span class="photo__meta"><b>${esc(p.task)}</b><span class="mono">${p.apt}</span><span>${esc(p.worker)} · ${p.time}</span></span></button>`).join('');
+    const tiles = list.map((p, i) => `<button class="photo" data-photo="${esc(p.id)}" aria-label="Foto ${esc(p.task)} ${esc(p.apt)}, ${esc(p.worker)}"><span class="photo__img photo__img--${i % 4}"><svg class="icon"><use href="#i-camera"/></svg></span><span class="photo__meta"><b>${esc(p.task)}</b><span class="mono">${esc(p.apt)}</span><span>${esc(p.worker)} · ${esc(p.time)}</span></span></button>`).join('');
     return `<div class="toolbar"><label class="field"><span class="sr">Pekerja</span><select class="select" data-f="worker" aria-label="Filter pekerja"><option value="all">Semua pekerja</option>${workers.map((w) => `<option${state.worker === w ? ' selected' : ''}>${esc(w)}</option>`).join('')}</select></label>
       <label class="field"><span class="sr">Tanggal</span><select class="select" data-f="date" aria-label="Filter tanggal"><option value="all">Semua tanggal</option>${dates.map((d) => `<option${state.date === d ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></label><span class="count mono" style="margin-left:auto">${list.length} foto</span></div>
       ${list.length ? `<div class="photo-grid">${tiles}</div>` : '<div class="card empty" style="margin-top:14px"><b>Tidak ada foto</b><span>Ubah filter pekerja atau tanggal.</span></div>'}`;
   }
 
   function activityPanel() {
-    const rows = data.activity.map((a) => { const [cls, label] = SYNC[a.sync]; return `<tr><td class="mono">${a.time}</td><td>${esc(a.worker)}</td><td>${esc(a.action)}</td><td><span class="pill ${cls}">${label}</span></td></tr>`; }).join('');
+    const rows = data.activity.map((a) => { const [cls, label] = SYNC[a.sync] || ['', esc(a.sync)]; return `<tr><td class="mono">${esc(a.time)}</td><td>${esc(a.worker)}</td><td>${esc(a.action)}</td><td><span class="pill ${cls}">${label}</span></td></tr>`; }).join('');
     return `<div class="card card--flush"><div class="table-wrap"><table class="table"><thead><tr><th>Waktu</th><th>Pekerja</th><th>Aktivitas</th><th>Status sinkronisasi</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }
 
@@ -85,7 +85,7 @@
   function openPhoto(id, trigger) {
     const p = data.photos.find((x) => x.id === id);
     CH.ui.modal.open('Foto bukti', `<div class="photo__big"><svg class="icon"><use href="#i-camera"/></svg></div>
-      <div class="detail-grid"><div class="detail-cell"><span>Tugas</span><b>${esc(p.task)}</b></div><div class="detail-cell"><span>Apartemen</span><b class="mono">${p.apt}</b></div><div class="detail-cell"><span>Pekerja</span><b>${esc(p.worker)}</b></div><div class="detail-cell"><span>Waktu (otomatis)</span><b>${p.date} · ${p.time}</b></div></div>`, trigger);
+      <div class="detail-grid"><div class="detail-cell"><span>Tugas</span><b>${esc(p.task)}</b></div><div class="detail-cell"><span>Apartemen</span><b class="mono">${esc(p.apt)}</b></div><div class="detail-cell"><span>Pekerja</span><b>${esc(p.worker)}</b></div><div class="detail-cell"><span>Waktu (otomatis)</span><b>${esc(p.date)} · ${esc(p.time)}</b></div></div>`, trigger);
   }
 
   CH.router.register('catatan', {
