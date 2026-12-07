@@ -183,7 +183,7 @@ final class SchemaTest extends CIUnitTestCase
     /** Fase 6 memindahkan MenuAccess ke fnd_resp_role: hak bawaan harus sama dengan matriks yang dipakai sekarang. */
     public function testDefaultRightsMatchCurrentMenuAccessMatrix(): void
     {
-        $stub = json_decode(file_get_contents(APPPATH . 'Data/stub/page-peran.json'), true);
+        $stub = json_decode(file_get_contents(SUPPORTPATH . 'peran.json'), true);
 
         $this->assertSame(array_column($stub['responsibilities'], 'rights', 'id'), FoundationSeeder::defaultRights());
         $this->assertSame(array_column($stub['menus'], 'id'), array_keys(FoundationSeeder::MENUS));
