@@ -4,6 +4,7 @@ namespace App\Database\Seeds;
 
 use App\Services\Crab\DocSequenceService;
 use App\Services\Crab\StockService;
+use App\Services\UserAuth;
 use CodeIgniter\Database\Seeder;
 use RuntimeException;
 
@@ -94,7 +95,9 @@ class DevSeeder extends Seeder
         $this->waterLogs($active);
         $this->taskTemplates();
         $this->costs($active);
-        $this->db->transComplete();
+        if (! $this->db->transComplete()) {
+            throw new RuntimeException('DevSeeder dibatalkan: transaksi gagal.');
+        }
     }
 
     /** Tanggal relatif hari ini: day(-3, '06:30') => 'Y-m-d 06:30:00'; tanpa jam => 'Y-m-d'. */
@@ -123,7 +126,7 @@ class DevSeeder extends Seeder
 
     private function users(): void
     {
-        $hash = password_hash(self::PASSWORD, defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT);
+        $hash = UserAuth::hash(self::PASSWORD);
         foreach (self::USERS as $id => [$name, $email, $resp]) {
             $this->db->table('fnd_user')->insert(['user_id' => $id, 'user_name' => $name, 'email_address' => $email, 'user_password' => $hash, 'created_by' => 'HENDRA']);
             $this->db->table('fnd_resp_groups')->insert(['user_id' => $id, 'responsibility_id' => $resp, 'start_date' => $this->day(-90), 'created_by' => 'HENDRA']);

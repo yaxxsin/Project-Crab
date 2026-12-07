@@ -52,6 +52,18 @@ Tes memakai DB `crab_erp_test` (grup `tests` diturunkan dari koneksi default di 
 3. `MenuAccess::rights()` membaca `fnd_resp_role` (bukan `page-peran.json`); `MenuAccessFilter`, sidebar, dan `CH.auth.can` tidak berubah.
 4. Tes: login benar/salah/lockout/nonaktif, manajer 403 (tes Fase 4 tetap lulus), user tambak lain tidak melihat data.
 
+**Realisasi (07-12-2026):** `App\Services\UserAuth` (dipakai ulang login mobile nanti): `attempt()` dengan kode
+`INVALID_CREDENTIALS`/`ACCOUNT_LOCKED`/`ACCOUNT_DISABLED`/`NO_ACCESS` (dua terakhir hanya setelah sandi benar, jadi tidak
+membocorkan akun), hash tiruan untuk email tak dikenal, argon2id + rehash; `sessionUser()` = akun aktif + satu peran aktif +
+tambak pertama. `WebAuthFilter` memanggil `sessionUser()` tiap request: nonaktif/dicabut → keluar, peran berubah → langsung
+berlaku. `MenuAccess::rights()` membaca `fnd_resp_role` (cache per request, `forget()`). `users.json` dan sandi stub dihapus;
+tombol akun contoh di login (hanya development) memakai `DevSeeder`. "User tambak lain tidak melihat data" baru bisa diuji
+di Fase 7 (endpoint masih stub); Fase 6 menguji akun tanpa tambak ditolak masuk.
+Temuan tambahan: (1) sesi Postgres kini `TimeZone` = zona waktu aplikasi (`Config/Database.php`, opsi koneksi), supaya
+`CURRENT_TIMESTAMP` DB sama dengan `date()` PHP (ERD §1); (2) CI4 `transStrict`: setelah satu query gagal, `transComplete()`
+berikutnya pada koneksi yang sama membatalkan tanpa error — `StockService`/`DevSeeder` kini melempar bila commit gagal, dan
+tes mereset status transaksi di `tearDown`.
+
 ## Fase 7 — Data baca dari DB (kontrak JSON sama)
 
 Ganti `Stub::page` per halaman dengan controller `Crab\Ajax\*` + model/service; kunci & bentuk JSON sama dengan stub

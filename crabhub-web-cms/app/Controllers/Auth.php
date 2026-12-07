@@ -2,19 +2,19 @@
 
 namespace App\Controllers;
 
-/**
- * Login web owner/manager.
- * shortcut: akun dari app/Data/stub/users.json dengan satu sandi demo; ganti dengan tabel fnd_users + password_verify() di tahap backend.
- */
+use App\Database\Seeds\DevSeeder;
+use App\Services\UserAuth;
+use DomainException;
+
+/** Login web owner/manager dari fnd_user (LLD §8). Pekerja lapangan memakai aplikasi mobile. */
 class Auth extends BaseController
 {
-    private const DEMO_PASSWORD = 'crabhub-demo';
-
-    /** Sandi demo ada di git: login stub hanya untuk mesin dev & tes, tidak pernah di server. */
-    public static function stubLoginAllowed(string $env = ENVIRONMENT): bool
-    {
-        return in_array($env, ['development', 'testing'], true);
-    }
+    private const ERRORS = [
+        'INVALID_CREDENTIALS' => 'Email atau kata sandi salah.',
+        'ACCOUNT_LOCKED'      => 'Terlalu banyak percobaan gagal. Coba lagi dalam ' . UserAuth::LOCK_MINUTES . ' menit.',
+        'ACCOUNT_DISABLED'    => 'Akun ini sudah dinonaktifkan. Hubungi owner tambak.',
+        'NO_ACCESS'           => 'Akun ini belum punya peran atau tambak. Hubungi owner tambak.',
+    ];
 
     public function login()
     {
@@ -22,18 +22,11 @@ class Auth extends BaseController
             return redirect()->to('/beranda');
         }
 
-        return view('auth/login', [
-            'demoAccounts' => ENVIRONMENT === 'development' ? $this->accounts() : [],
-            'demoPassword' => self::DEMO_PASSWORD,
-        ]);
+        return view('auth/login', ENVIRONMENT === 'development' ? self::demoAccounts() : ['demoAccounts' => [], 'demoPassword' => '']);
     }
 
     public function attempt()
     {
-        if (! self::stubLoginAllowed()) {
-            return redirect()->back()->with('error', 'Login belum tersedia di lingkungan ini.');
-        }
-
         $email    = strtolower(trim((string) $this->request->getPost('email')));
         $password = (string) $this->request->getPost('password');
 
@@ -41,15 +34,10 @@ class Auth extends BaseController
             return redirect()->back()->withInput()->with('error', 'Masukkan email dan kata sandi yang valid.');
         }
 
-        $user = null;
-        foreach ($this->accounts() as $a) {
-            if ($a['email'] === $email) {
-                $user = $a;
-            }
-        }
-
-        if ($user === null || ! hash_equals(self::DEMO_PASSWORD, $password)) {
-            return redirect()->back()->withInput()->with('error', 'Email atau kata sandi salah.');
+        try {
+            $user = (new UserAuth())->attempt($email, $password);
+        } catch (DomainException $e) {
+            return redirect()->back()->withInput()->with('error', self::ERRORS[$e->getMessage()]);
         }
         if ($user['role'] === 'worker') {
             return redirect()->back()->withInput()->with('error', 'Akun pekerja lapangan masuk lewat aplikasi mobile.');
@@ -68,8 +56,14 @@ class Auth extends BaseController
         return redirect()->to('/login');
     }
 
-    private function accounts(): array
+    /** Tombol isi-otomatis di halaman login, hanya development: satu akun contoh DevSeeder per peran. */
+    private static function demoAccounts(): array
     {
-        return json_decode(file_get_contents(APPPATH . 'Data/stub/users.json'), true);
+        $accounts = [];
+        foreach (DevSeeder::USERS as [, $email, $resp]) {
+            $accounts[$resp] ??= ['email' => $email, 'roleLabel' => ['CRAB_OWNER' => 'Owner', 'CRAB_MANAGER' => 'Manajer', 'CRAB_WORKER' => 'Pekerja'][$resp]];
+        }
+
+        return ['demoAccounts' => array_values($accounts), 'demoPassword' => DevSeeder::PASSWORD];
     }
 }
