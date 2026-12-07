@@ -209,7 +209,7 @@ final class WebAuthTest extends CIUnitTestCase
         yield 'rak' => ['rak', ['batches', 'apartments', 'workers', 'racks', 'lastBoxNo']];
         yield 'penyesuaian' => ['penyesuaian', ['feedStock', 'stockAdjustments']];
         yield 'input-manual' => ['input-manual', ['batches', 'apartments', 'manualEntries', 'thresholds']];
-        yield 'peran' => ['peran', ['workers', 'responsibilities', 'menus']];
+        yield 'peran' => ['peran', ['workers', 'responsibilities', 'menus', 'racks']];
     }
 
     /**

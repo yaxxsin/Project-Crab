@@ -73,22 +73,6 @@
     };
   }
 
-  function openAddWorker(trigger) {
-    const body = CH.ui.modal.open('Tambah pekerja', `<form novalidate>
-      <div class="field" style="margin-bottom:12px"><label for="nName">Nama lengkap</label><input class="input" id="nName" maxlength="150" /><span class="field-error" data-err="name"></span></div>
-      <div class="field"><label for="nRack">Rak tanggung jawab</label><select class="select" id="nRack">${CH.racks().map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>
-      <p class="field-hint" style="margin-top:8px">Akun masuk aplikasi lapangan dibuat bersama aplikasi mobile.</p>
-      <div class="modal-actions"><button type="button" class="btn" data-cancel>Batal</button><button type="submit" class="btn btn--primary">Tambah</button></div></form>`, trigger);
-    body.onclick = (e) => { if (e.target.closest('[data-cancel]')) CH.ui.modal.close(); };
-    body.onsubmit = (e) => {
-      e.preventDefault();
-      const name = body.querySelector('#nName').value.trim();
-      if (!name) { body.querySelector('[data-err=name]').textContent = 'Nama wajib diisi.'; return; }
-      send(e.submitter, 'POST', 'peran/pekerja', { name, rack: body.querySelector('#nRack').value });
-    };
-    body.querySelector('#nName').focus();
-  }
-
   function confirmToggle(w, trigger) {
     const verb = w.active ? 'Nonaktifkan' : 'Aktifkan';
     const body = CH.ui.modal.open(verb + ' pekerja', `<p>${w.active ? `${esc(w.name)} tidak bisa lagi masuk atau mencatat di lapangan. Riwayat tugasnya tetap tersimpan.` : `${esc(w.name)} akan dapat masuk kembali.`}</p>
@@ -106,7 +90,7 @@
       const grid = root.firstElementChild;
       grid.addEventListener('click', (e) => {
         if (e.target.closest('[data-edit-farm]')) return openEditFarm(e.target.closest('button'));
-        if (e.target.closest('[data-add]')) return openAddWorker(e.target.closest('button'));
+        if (e.target.closest('[data-add]')) return CH.userForm(e.target.closest('button'), { racks: CH.racks() });
         const tr = e.target.closest('[data-w]');
         if (!tr) return;
         const w = data.workers.find((x) => x.id === tr.dataset.w);

@@ -189,6 +189,40 @@
     return res;
   };
 
+  /**
+   * Pengguna baru (POST /crab/ajax/peran/akun, hak profil.akun): nama, email, kata sandi awal (≥ 10, PRD LLD §10), rak awal pekerja.
+   * roles [[id, label]] → pilihan peran; tanpa roles → selalu pekerja (Profil › Tambak & pekerja).
+   */
+  CH.userForm = (trigger, { roles, racks }) => {
+    const esc = CH.esc;
+    const field = (k, label, attrs) => `<div class="field"><label for="nu-${k}">${label}</label><input class="input" id="nu-${k}" name="${k}" ${attrs} aria-describedby="nu-${k}-err" /><span class="field-error" id="nu-${k}-err" data-err="${k}"></span></div>`;
+    const role = roles ? `<div class="field"><label for="nu-role">Peran</label><select class="select" id="nu-role" name="role">${roles.map(([id, l]) => `<option value="${esc(id)}"${id === 'CRAB_WORKER' ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : '<input type="hidden" name="role" value="CRAB_WORKER" />';
+    const body = CH.ui.modal.open(roles ? 'Tambah pengguna' : 'Tambah pekerja', `<form class="stack" novalidate>
+      ${field('name', 'Nama lengkap', 'maxlength="150" autocomplete="off" required')}${field('email', 'Email', 'type="email" maxlength="150" autocomplete="off" required')}${role}
+      <div class="field" data-rack-field><label for="nu-rack">Rak tanggung jawab</label><select class="select" id="nu-rack" name="rack"><option value="">Atur nanti</option>${racks.map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>
+      ${field('password', 'Kata sandi awal', 'type="password" minlength="10" maxlength="128" autocomplete="new-password" required')}
+      <p class="field-hint">Berikan email dan kata sandi ini ke pemilik akun. Pekerja masuk lewat aplikasi mobile; owner dan manajer lewat web.</p>
+      <div class="modal-actions"><button type="button" class="btn" data-close-panel>Batal</button><button type="submit" class="btn btn--primary">Tambah</button></div></form>`, trigger);
+    const form = body.querySelector('form');
+    const rackField = form.querySelector('[data-rack-field]');
+    const sync = () => { rackField.hidden = form.elements.role.value !== 'CRAB_WORKER'; };
+    form.elements.role.addEventListener('change', sync);
+    sync();
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(form));
+      const name = v.name.trim(), email = v.email.trim().toLowerCase();
+      const errors = { name: name ? '' : 'Masukkan nama.', email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'Masukkan email yang valid.', password: v.password.length >= 10 ? '' : 'Minimal 10 karakter.' };
+      Object.entries(errors).forEach(([k, m]) => { form.querySelector(`[data-err="${k}"]`).textContent = m; form.elements[k].setAttribute('aria-invalid', String(!!m)); });
+      const bad = Object.keys(errors).find((k) => errors[k]);
+      if (bad) return form.elements[bad].focus();
+      const btn = form.querySelector('[type=submit]');
+      btn.disabled = true;
+      CH.send('POST', 'peran/akun', { name, email, role: v.role, rack: rackField.hidden ? '' : v.rack, password: v.password }).catch(() => { btn.disabled = false; });
+    });
+    form.elements.name.focus();
+  };
+
   /* ---------- topbar: batch, notifikasi, pencarian ---------- */
   async function initTopbar() {
     const sel = $('#batchSelect');

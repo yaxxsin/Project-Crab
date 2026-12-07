@@ -43,7 +43,7 @@ $routes->group('', ['filter' => ['auth', 'menu']], static function (RouteCollect
     $routes->patch('crab/ajax/budidaya/karantina', 'Crab\Ajax\Batch::quarantine');
     $routes->patch('crab/ajax/profil', 'Crab\Ajax\Profile::update');
     $routes->patch('crab/ajax/profil/ambang', 'Crab\Ajax\Profile::thresholds');
-    $routes->post('crab/ajax/peran/pekerja', 'Crab\Ajax\Account::addWorker');
     $routes->patch('crab/ajax/peran/pekerja/(:segment)', 'Crab\Ajax\Account::updateWorker/$1');
-    $routes->patch('crab/ajax/peran/akun/(:segment)', 'Crab\Ajax\Account::changeRole/$1');
+    $routes->post('crab/ajax/peran/akun', 'Crab\Ajax\Account::addAccount');
+    $routes->patch('crab/ajax/peran/akun/(:segment)', 'Crab\Ajax\Account::updateAccount/$1');
 });

@@ -165,7 +165,7 @@ final class PageDataTest extends CIUnitTestCase
         $data = json_decode(json_encode(['responsibilities' => $this->data()->responsibilities(), 'menus' => $this->data()->menus()]), true);
 
         $this->assertSame($stub['menus'], $data['menus']);
-        $this->assertSame(['id' => 'HENDRA', 'name' => 'Hendra Wijaya'], $data['responsibilities'][0]['users'][0], 'Fase 8: users {id, name} untuk ganti peran');
+        $this->assertSame(['id' => 'HENDRA', 'name' => 'Hendra Wijaya', 'email' => 'hendra@muarasari.id', 'active' => true], $data['responsibilities'][0]['users'][0], 'users untuk ganti peran & status');
         $names = array_map(static function (array $r): array {
             $r['users'] = array_column($r['users'], 'name');
 
