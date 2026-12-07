@@ -30,17 +30,18 @@ class Auth extends BaseController
         $email    = strtolower(trim((string) $this->request->getPost('email')));
         $password = (string) $this->request->getPost('password');
 
+        // Gagal → hanya email yang dibawa balik; withInput() akan menyimpan kata sandi apa adanya di ci_sessions.
         if (! filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
-            return redirect()->back()->withInput()->with('error', 'Masukkan email dan kata sandi yang valid.');
+            return redirect()->back()->with('email', $email)->with('error', 'Masukkan email dan kata sandi yang valid.');
         }
 
         try {
             $user = (new UserAuth())->attempt($email, $password);
         } catch (DomainException $e) {
-            return redirect()->back()->withInput()->with('error', self::ERRORS[$e->getMessage()]);
+            return redirect()->back()->with('email', $email)->with('error', self::ERRORS[$e->getMessage()]);
         }
         if ($user['role'] === 'worker') {
-            return redirect()->back()->withInput()->with('error', 'Akun pekerja lapangan masuk lewat aplikasi mobile.');
+            return redirect()->back()->with('email', $email)->with('error', 'Akun pekerja lapangan masuk lewat aplikasi mobile.');
         }
 
         session()->regenerate(true);

@@ -25,7 +25,7 @@
         <p class="login-error" id="loginError" role="alert"<?= $error ? '' : ' hidden' ?>><?= esc($error ?? '') ?></p>
         <div class="field">
           <label for="loginEmail">Email</label>
-          <input class="input" id="loginEmail" name="email" type="email" autocomplete="username" inputmode="email" placeholder="nama@tambak.id" value="<?= esc(old('email') ?? '') ?>">
+          <input class="input" id="loginEmail" name="email" type="email" autocomplete="username" inputmode="email" placeholder="nama@tambak.id" value="<?= esc(session('email') ?? '') ?>">
           <span class="field-error" id="eLoginEmail"></span>
         </div>
         <div class="field">
