@@ -3,6 +3,7 @@
 use App\Database\Seeds\DevSeeder;
 use App\Libraries\MenuAccess;
 use App\Services\Crab\PageData;
+use App\Services\UserAuth;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
@@ -254,18 +255,20 @@ final class WriteActionsTest extends CIUnitTestCase
     public function testWorkersAndRoleChange(): void
     {
         $workers = fn (): array => array_column((new PageData(DevSeeder::COMPANY, DevSeeder::SITE, null, $this->db))->workers(), null, 'id');
-        [$status, $json] = $this->act('post', 'peran/pekerja', ['name' => 'Budi Santoso', 'rack' => 'A']);
+        $add     = fn (array $b, string $user = 'HENDRA'): array => $this->act('post', 'peran/akun', $b + ['role' => 'CRAB_WORKER', 'password' => 'pekerja1234', 'rack' => 'A'], $user);
+        [$status, $json] = $add(['name' => 'Budi Santoso', 'email' => 'budi@muarasari.id']);
         $this->assertSame([200, 'BUDI'], [$status, $json['data']['id']]);
-        $this->assertSame('BUDI2', $this->act('post', 'peran/pekerja', ['name' => 'budi', 'rack' => 'A'])[1]['data']['id'], 'id unik');
-        $this->assertSame(['A'], $workers()['BUDI']['racks']);
-        $this->assertSame('RACK_NOT_FOUND', $this->act('post', 'peran/pekerja', ['name' => 'Joko', 'rack' => 'ZZ'])[1]['error_code']);
-        $this->assertSame([403, 'FORBIDDEN'], [$this->act('post', 'peran/pekerja', ['name' => 'Joko', 'rack' => 'A'], 'NADIA')[0], 'FORBIDDEN']);
+        $this->assertSame('BUDI2', $add(['name' => 'budi', 'email' => 'budi2@muarasari.id', 'rack' => ''])[1]['data']['id'], 'id unik; rak boleh menyusul');
+        $this->assertSame([['A'], []], [$workers()['BUDI']['racks'], $workers()['BUDI2']['racks']]);
+        $this->assertSame('RACK_NOT_FOUND', $add(['name' => 'Joko', 'email' => 'joko@muarasari.id', 'rack' => 'ZZ'])[1]['error_code']);
+        $this->assertSame([403, 'FORBIDDEN'], [$add(['name' => 'Joko', 'email' => 'joko@muarasari.id'], 'NADIA')[0], 'FORBIDDEN']);
+        $this->assertSame('worker', (new UserAuth())->attempt('budi@muarasari.id', 'pekerja1234')['role'], 'kredensial tersimpan; web menolak peran pekerja, aplikasi mobile memakainya');
 
         $this->assertSame(200, $this->act('patch', 'peran/pekerja/BUDI', ['racks' => ['B', 'C']])[0]);
         $this->assertSame(['B', 'C'], $workers()['BUDI']['racks']);
         $this->assertSame(200, $this->act('patch', 'peran/pekerja/BUDI', ['active' => false])[0]);
         $this->assertFalse($workers()['BUDI']['active']);
-        $this->assertSame('WORKER_NOT_FOUND', $this->act('patch', 'peran/pekerja/NADIA', ['active' => false])[1]['error_code'], 'bukan pekerja lapangan');
+        $this->assertSame('SELF_ACTIVE', $this->act('patch', 'peran/akun/HENDRA', ['active' => false])[1]['error_code']);
         $this->assertSame('VALIDATION', $this->act('patch', 'peran/pekerja/BUDI', ['racks' => 'A'])[1]['error_code']);
 
         $this->assertSame('SELF_ROLE', $this->act('patch', 'peran/akun/HENDRA', ['responsibility' => 'CRAB_MANAGER'])[1]['error_code']);
@@ -278,6 +281,37 @@ final class WriteActionsTest extends CIUnitTestCase
 
         $this->assertSame(200, $this->act('patch', 'peran/akun/NADIA', ['responsibility' => 'CRAB_WORKER'])[0]);
         $this->assertSame('CRAB_WORKER', $this->scalar("SELECT responsibility_id FROM fnd_resp_groups WHERE user_id = 'NADIA' AND end_date IS NULL"));
+    }
+
+    /** Pengguna web owner/manajer: bisa masuk; email unik; owner aktif terakhir tetap ada; akun tanpa email tidak naik ke peran web. */
+    public function testWebAccountsAndStatus(): void
+    {
+        $add = fn (array $b, string $user = 'HENDRA'): array => $this->act('post', 'peran/akun', $b + ['name' => 'Rina Kusuma', 'email' => ' Rina@MuaraSari.id ', 'role' => 'CRAB_MANAGER', 'password' => 'rahasia123'], $user);
+        [$status, $json] = $add([]);
+        $this->assertSame([200, 'RINA', 'Akun Rina Kusuma ditambahkan'], [$status, $json['data']['id'], $json['message']]);
+        $this->assertSame('manager', (new UserAuth())->attempt('rina@muarasari.id', 'rahasia123')['role'], 'langsung bisa masuk web');
+        $this->assertSame('EMAIL_EXISTS', $add(['email' => 'hendra@muarasari.id'])[1]['error_code']);
+        $this->assertSame('VALIDATION', $add(['email' => 'x@y.id', 'role' => 'ROOT'])[1]['error_code']);
+        $this->assertSame('VALIDATION', $add(['email' => 'x@y.id', 'password' => 'sembilan9'])[1]['error_code'], 'minimal 10 karakter');
+        $this->assertSame(403, $add(['email' => 'x@y.id'], 'NADIA')[0]);
+
+        // Akun lama tanpa email (sebelum form pengguna punya email) tidak bisa naik ke peran web.
+        $this->db->table('fnd_user')->insert(['user_id' => 'JOKO', 'user_name' => 'Joko', 'user_password' => '!x']);
+        $this->db->table('fnd_resp_groups')->insert(['user_id' => 'JOKO', 'responsibility_id' => 'CRAB_WORKER']);
+        $this->db->table('fnd_user_org')->insert(['user_id' => 'JOKO', 'company_id' => DevSeeder::COMPANY, 'site_id' => DevSeeder::SITE]);
+        $this->assertSame('NO_LOGIN', $this->act('patch', 'peran/akun/JOKO', ['responsibility' => 'CRAB_MANAGER'])[1]['error_code']);
+
+        // Owner kedua yang nonaktif tidak dihitung: owner aktif terakhir tetap tidak bisa dinonaktifkan atau diturunkan.
+        $this->assertSame(200, $this->act('patch', 'peran/akun/RINA', ['responsibility' => 'CRAB_OWNER'])[0]);
+        [$status, $json] = $this->act('patch', 'peran/akun/RINA', ['active' => false]);
+        $this->assertSame([200, 'Rina Kusuma dinonaktifkan'], [$status, $json['message']]);
+        $this->assertNull((new UserAuth())->sessionUser('RINA'), 'sesi berakhir');
+        $this->db->table('fnd_resp_role')->insert(['responsibility_id' => 'CRAB_MANAGER', 'app_id' => 'CRAB', 'menu_id' => 'profil', 'sub_menu_id' => 'akun', 'flag_read' => true, 'flag_edit' => true]);
+        MenuAccess::forget();
+        $this->assertSame('LAST_OWNER', $this->act('patch', 'peran/akun/HENDRA', ['active' => false], 'NADIA')[1]['error_code']);
+        $this->assertSame('LAST_OWNER', $this->act('patch', 'peran/akun/HENDRA', ['responsibility' => 'CRAB_MANAGER'], 'NADIA')[1]['error_code']);
+        $this->assertSame(200, $this->act('patch', 'peran/akun/RINA', ['active' => true])[0]);
+        $this->assertSame(200, $this->act('patch', 'peran/akun/HENDRA', ['active' => false], 'NADIA')[0], 'owner aktif lain ada');
     }
 
     public function testQrLabelsAndScanRedirect(): void
@@ -313,7 +347,7 @@ final class WriteActionsTest extends CIUnitTestCase
         $this->assertSame('APARTMENT_NOT_FOUND', $this->act('post', 'input-manual/mortalitas', ['apt' => $code, 'cause' => 'Penyakit'], 'OWNER2')[1]['error_code']);
         $this->assertSame('GROWING', $this->scalar('SELECT c.cycle_status FROM crab_cycles c JOIN crab_apartments a USING (apartment_id) WHERE a.apartment_code = ? ORDER BY c.cycle_id DESC LIMIT 1', [$code]));
         $this->assertSame('USER_NOT_FOUND', $this->act('patch', 'peran/akun/NADIA', ['responsibility' => 'CRAB_WORKER'], 'OWNER2')[1]['error_code']);
-        $this->assertSame('WORKER_NOT_FOUND', $this->act('patch', 'peran/pekerja/ANDI', ['active' => false], 'OWNER2')[1]['error_code']);
+        $this->assertSame('USER_NOT_FOUND', $this->act('patch', 'peran/akun/ANDI', ['active' => false], 'OWNER2')[1]['error_code']);
         $this->assertSame('RACK_NOT_FOUND', $this->act('delete', 'rak/A', [], 'OWNER2')[1]['error_code']);
     }
 }

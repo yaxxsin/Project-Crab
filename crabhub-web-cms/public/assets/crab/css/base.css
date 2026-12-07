@@ -94,6 +94,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* form */
 .field { display: grid; gap: 6px; }
+.field[hidden] { display: none; }
 .field label { font-size: 12px; font-weight: 700; color: var(--text-2); }
 .input, .select { min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); width: 100%; }
 .input[aria-invalid="true"] { border-color: var(--danger); }

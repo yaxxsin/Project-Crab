@@ -22,7 +22,7 @@ class Page extends BaseController
         'rak'          => ['batches', 'apartments', 'workers', 'racks', 'lastBoxNo'],
         'penyesuaian'  => ['feedStock', 'stockAdjustments'],
         'input-manual' => ['batches', 'apartments', 'manualEntries', 'thresholds'],
-        'peran'        => ['workers', 'responsibilities', 'menus'],
+        'peran'        => ['workers', 'responsibilities', 'menus', 'racks'], // racks: rak awal pekerja baru
     ];
 
     /** Topbar: pilihan batch + notifikasi; sidebar: jumlah entri sinkron yang perlu ditinjau (0 sampai sinkron aplikasi lapangan ada). */

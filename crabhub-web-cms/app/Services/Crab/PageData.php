@@ -426,7 +426,7 @@ final class PageData
     {
         $rows  = $this->db->query(
             "SELECT r.responsibility_id, r.responsibility_name, r.description,
-                    COALESCE(json_agg(json_build_object('id', u.user_id, 'name', u.user_name) ORDER BY g.id) FILTER (WHERE u.user_id IS NOT NULL), '[]') AS users
+                    COALESCE(json_agg(json_build_object('id', u.user_id, 'name', u.user_name, 'email', u.email_address, 'active', u.enabled_flag) ORDER BY g.id) FILTER (WHERE u.user_id IS NOT NULL), '[]') AS users
              FROM fnd_responsibility r
              LEFT JOIN fnd_resp_groups g ON g.responsibility_id = r.responsibility_id AND g.end_date IS NULL
                   AND EXISTS (SELECT 1 FROM fnd_user_org o WHERE o.user_id = g.user_id AND o.company_id = ? AND o.site_id = ? AND o.enabled_flag)
