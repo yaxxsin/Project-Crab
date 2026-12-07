@@ -7,3 +7,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev libic
  && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
+
+# Kode ada di dalam image, bukan bind mount dari Windows: PHP membaca filesystem container (puluhan kali lebih cepat).
+# Edit kode masuk lewat compose watch (docker-compose.yml › develop.watch).
+COPY composer.json composer.lock ./
+RUN composer install --no-interaction --no-scripts --no-autoloader
+COPY . .
+RUN composer dump-autoload && chown -R www-data:www-data /var/www/html

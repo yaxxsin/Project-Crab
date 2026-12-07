@@ -82,17 +82,18 @@ final class UserAuth
      * pertama). Null bila salah satunya tidak terpenuhi. Dipanggil ulang tiap request oleh WebAuthFilter.
      *
      * @return array{user_id: string, email: string, name: string, initials: string, role: string, roleLabel: string,
-     *     responsibility_id: string, company_id: string, site_id: string}|null
+     *     responsibility_id: string, company_id: string, site_id: string, farm: string}|null
      */
     public function sessionUser(string $userId): ?array
     {
         $r = $this->db->query(
-            'SELECT u.user_id, u.user_name, u.email_address, g.responsibility_id, r.responsibility_name, o.company_id, o.site_id
+            'SELECT u.user_id, u.user_name, u.email_address, g.responsibility_id, r.responsibility_name, o.company_id, o.site_id, ou.site_name, ou.quarantine_min_ratio
              FROM fnd_user u
              JOIN fnd_resp_groups g ON g.user_id = u.user_id AND g.end_date IS NULL AND g.start_date <= CURRENT_DATE
              JOIN fnd_responsibility r ON r.responsibility_id = g.responsibility_id AND r.enabled_flag
              JOIN LATERAL (SELECT company_id, site_id FROM fnd_user_org
                            WHERE user_id = u.user_id AND enabled_flag ORDER BY id LIMIT 1) o ON true
+             LEFT JOIN hr_organization_units ou ON ou.company_id = o.company_id AND ou.site_id = o.site_id
              WHERE u.user_id = ? AND u.enabled_flag',
             [$userId],
         )->getRow();
@@ -112,6 +113,8 @@ final class UserAuth
             'responsibility_id' => $r->responsibility_id,
             'company_id'        => $r->company_id,
             'site_id'           => $r->site_id,
+            'farm'              => $r->site_name ?? '',
+            'quarantineRatio'   => (float) $r->quarantine_min_ratio,
         ];
     }
 }

@@ -15,7 +15,7 @@ class Feed extends Action
     {
         return $this->run(function (): array {
             $in = $this->check(['itemId' => self::ITEM, 'qty' => ['label' => 'Jumlah', 'rules' => 'required|decimal|greater_than[0]|less_than_equal_to[100000]'],
-                'price' => ['label' => 'Harga per kg', 'rules' => 'required|decimal|greater_than[0]|less_than_equal_to[100000000]'], 'note' => self::NOTE]);
+                'price' => ['label' => 'Harga per satuan', 'rules' => 'required|decimal|greater_than[0]|less_than_equal_to[100000000]'], 'note' => self::NOTE]);
 
             return (new FeedService($this->user()))->receive((int) $in['itemId'], (float) $in['qty'], (float) $in['price'], trim((string) ($in['note'] ?? '')));
         }, static fn (array $d): string => "Penerimaan {$d['docNo']} · {$d['item']} diposting");

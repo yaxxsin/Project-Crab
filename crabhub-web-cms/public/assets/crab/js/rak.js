@@ -26,7 +26,7 @@
     return errors;
   }
 
-  /** Validasi generate box: rak ada, jumlah bulat 1–200, muat di kapasitas rak, dan box karantina tetap ≥ 10% dari total. */
+  /** Validasi generate box: rak ada, jumlah bulat 1–200, muat di kapasitas rak, dan box karantina tetap ≥ rasio tambak dari total. */
   function validateGenerateBoxes(input, apartments, racks) {
     const errors = {};
     const rack = racks.find((r) => r.code === input.rack);
@@ -60,7 +60,7 @@
     const total = data.apartments.length - boxes.length;
     if (boxes.length && total < 1) return 'Batch minimal berisi 1 box.';
     const q = quarantineCount(data.apartments, data.racks) - (rack.isQuarantine ? boxes.length : 0);
-    if (rack.isQuarantine && boxes.length && q < CH.quarantineTarget(total)) return `Box karantina akan tinggal ${q} dari ${total} (minimal 10%). Tambah box karantina di rak lain dulu.`;
+    if (rack.isQuarantine && boxes.length && q < CH.quarantineTarget(total)) return `Box karantina akan tinggal ${q} dari ${total} (minimal ${CH.quarantineTarget(total)}). Tambah box karantina di rak lain dulu.`;
     return '';
   }
 
@@ -77,7 +77,7 @@
       <div class="card col-3 kpi"><span class="kpi__label">Jumlah rak</span><span class="kpi__value">${data.racks.length}</span><span class="kpi__note">${prodRacks} produksi · ${data.racks.length - prodRacks} karantina</span></div>
       <div class="card col-3 kpi"><span class="kpi__label">Total box</span><span class="kpi__value">${total} <small>box</small></span><span class="kpi__note">Kode terakhir ${boxCode(highest())}</span></div>
       <div class="card col-3 kpi"><span class="kpi__label">Box karantina</span><span class="kpi__value">${q} <small>/ min. ${need}</small></span>
-        <span class="row">${q >= need ? '<span class="pill pill--success">Memenuhi ≥ 10%</span>' : '<span class="pill pill--danger">Kurang dari 10%</span>'}</span></div>
+        <span class="row">${q >= need ? `<span class="pill pill--success">Memenuhi ≥ ${CH.quarantinePct}</span>` : `<span class="pill pill--danger">Kurang dari ${CH.quarantinePct}</span>`}</span></div>
       <div class="card col-3 kpi"><span class="kpi__label">Box kosong</span><span class="kpi__value">${empty} <small>box</small></span><span class="kpi__note">${emptyProd} siap tebar di rak produksi</span></div>`;
   }
 
@@ -137,7 +137,7 @@
     const options = data.racks.map((r) => `<option value="${esc(r.code)}"${r.code === preset ? ' selected' : ''}>Rak ${esc(r.code)}${r.isQuarantine ? ' (karantina)' : ''} · ${boxesOf(r.code).length}/${esc(r.capacity)}</option>`).join('');
     const body = CH.ui.modal.open('Generate box', `<form novalidate>
       ${formField('gRack', 'Rak', `<select class="select" id="gRack"><option value="">Pilih rak…</option>${options}</select>`)}
-      ${formField('gCount', 'Jumlah box', '<input class="input" id="gCount" inputmode="numeric" value="10" />', `1–${MAX_GENERATE} box, status kosong. Box karantina harus tetap minimal 10% dari total.`)}
+      ${formField('gCount', 'Jumlah box', '<input class="input" id="gCount" inputmode="numeric" value="10" />', `1–${MAX_GENERATE} box, status kosong. Box karantina harus tetap minimal ${CH.quarantinePct} dari total.`)}
       <div class="field"><span class="field-hint">Pratinjau kode baru</span><div id="gPreview" class="rak-preview" aria-live="polite"></div></div>
       <div class="modal-actions"><button type="button" class="btn" data-cancel>Batal</button><button type="submit" class="btn btn--primary">Generate</button></div></form>`, trigger);
     const rack = body.querySelector('#gRack'), count = body.querySelector('#gCount'), preview = body.querySelector('#gPreview');

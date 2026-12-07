@@ -141,7 +141,7 @@
     return show;
   };
 
-  /* ---------- halaman: JS menu mendaftar CH.router.register(id, { render(view) }) ---------- */
+  /* ---------- halaman: JS menu mendaftar CH.router.register(id, { needsBatch?, render(view) }) ---------- */
   const currentPage = () => ($('#view') || {}).dataset?.page;
   CH.router = {
     register(id, page) { CH.pages[id] = page; },
@@ -170,7 +170,9 @@
     const page = view && CH.pages[view.dataset.page];
     if (!page || !page.render) return; // tanpa modul JS: isi server tetap tampil
     view.innerHTML = '';
-    page.render(view);
+    if (page.needsBatch && !CH.data.batches.length) { // tambak baru: batch pertama dibuat di Budidaya
+      view.innerHTML = `<div class="card empty"><b>Belum ada batch</b><span>${CH.auth.can('budidaya.batch', 'I') ? `Buat batch pertama di <a href="${CH.baseUrl}/budidaya">Budidaya</a>.` : 'Minta pemilik atau manajer tambak membuat batch pertama.'}</span></div>`;
+    } else page.render(view);
     if (CH.charts) CH.charts.fit(view);
     CH.ui.drawer.close(true);
     CH.ui.modal.close(true);

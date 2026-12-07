@@ -160,6 +160,7 @@
   }
 
   CH.router.register('input-manual', {
+    needsBatch: true,
     render(root) {
       const batch = data.batches.find((b) => b.id === CH.store.batchId);
       const head = `<div class="row row--between row--wrap" style="margin-bottom:20px"><p class="eyebrow">${esc(batch.id)} · ${esc(batch.name)}</p></div>`;

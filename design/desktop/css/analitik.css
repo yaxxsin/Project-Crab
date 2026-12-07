@@ -1,3 +1,0 @@
-/* CrabHub desktop — Analitik */
-.donut-row { gap: 24px; align-items: center; }
-@media (max-width: 1099px) { .donut-row { flex-direction: column; align-items: flex-start; } }

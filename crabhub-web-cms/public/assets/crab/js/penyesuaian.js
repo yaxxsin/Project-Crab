@@ -96,15 +96,10 @@
     form.querySelector('#adj-diff').innerHTML = item && qty != null ? (round(qty - item.stock) ? diffPill(round(qty - item.stock)) : '<b>0 kg</b>') : '<b>—</b>';
   }
 
+  // Stok milik gudang tambak, bukan batch: penyesuaian tersedia apa pun batch pilihannya.
   CH.router.register('penyesuaian', {
     render(root) {
-      const batch = data.batches.find((b) => b.id === CH.store.batchId);
-      const head = `<div class="row row--between row--wrap" style="margin-bottom:20px"><p class="eyebrow">${esc(batch.id)} · ${esc(batch.name)}</p></div>`;
-      if (batch.status !== 'berjalan') {
-        root.innerHTML = head + `<div class="card empty"><b>Tidak ada penyesuaian stok</b><span>${batch.status === 'selesai' ? 'Batch ini sudah selesai. Lihat riwayat di arsip.' : 'Batch ini belum dimulai. Penyesuaian stok tersedia setelah batch berjalan.'}</span></div>`;
-        return;
-      }
-      root.innerHTML = head + `<div class="grid">${kpis()}${formCard()}${historyCard()}</div>`;
+      root.innerHTML = `<div class="grid">${kpis()}${formCard()}${historyCard()}</div>`;
       const form = root.querySelector('[data-adj]');
       form.addEventListener('input', () => updateLive(form));
       form.addEventListener('change', () => updateLive(form));

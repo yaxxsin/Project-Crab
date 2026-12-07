@@ -127,7 +127,7 @@ final class WriteActionsTest extends CIUnitTestCase
         $this->assertMatchesRegularExpression('#^Penerimaan RCV/\d{8} #', $json['message']);
         $this->assertEqualsWithDelta($before + 50, $stock(), 1e-6);
         $last = (new PageData(DevSeeder::COMPANY, DevSeeder::SITE, null, $this->db))->purchases()[0];
-        $this->assertSame([substr($json['message'], 11, 12), 50.0, 28000.0], [$last['docNo'], $last['qty'], $last['price']], 'riwayat pembelian membaca buku stok');
+        $this->assertSame([substr($json['message'], 11, 12), 50.0, 'kg', 28000.0], [$last['docNo'], $last['qty'], $last['unit'], $last['price']], 'riwayat pembelian membaca buku stok');
 
         [$status, $json] = $this->act('post', 'penyesuaian', ['itemId' => (string) $pelet, 'physical' => '10', 'reason' => 'hitung']);
         $this->assertSame(200, $status, 'selisih dihitung server dari stok saat ini');
