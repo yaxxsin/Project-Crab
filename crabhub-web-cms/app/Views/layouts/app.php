@@ -1,0 +1,87 @@
+<?php
+/** Shell dashboard owner/manager: sidebar + topbar + #view. Data: $page, $title. */
+$user = session('user');
+$menu = [
+    'beranda'  => ['Beranda', 'i-home'],
+    'budidaya' => ['Budidaya', 'i-grid'],
+    'pakan'    => ['Pakan', 'i-feed'],
+    'analitik' => ['Analitik', 'i-chart'],
+    'catatan'  => ['Catatan', 'i-note'],
+    'profil'   => ['Profil', 'i-user'],
+];
+?>
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <?= view('partials/head', ['title' => $title, 'css' => array_unique(['shell', 'beranda', $page])]) ?>
+  <link rel="stylesheet" href="<?= asset('assets/vendor/datatables/datatables.min.css') ?>">
+</head>
+<body>
+  <?= view('partials/icons') ?>
+  <a class="skip" href="#view">Lewati ke konten</a>
+
+  <div class="app">
+    <aside id="sidebar" aria-label="Navigasi utama">
+      <?= view('partials/brand') ?>
+      <nav>
+        <?php foreach ($menu as $slug => [$label, $icon]): ?>
+        <a href="<?= site_url($slug) ?>" data-page="<?= $slug ?>" aria-label="<?= $label ?>"<?= $slug === $page ? ' aria-current="page"' : '' ?>><svg class="icon"><use href="#<?= $icon ?>"/></svg><span><?= $label ?></span><?php if ($slug === 'catatan'): ?><em class="nav-badge" id="catatanBadge" hidden></em><?php endif ?></a>
+        <?php endforeach ?>
+      </nav>
+      <div class="side-foot">
+        <button class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="Mode gelap"><svg class="icon"><use href="#i-moon"/></svg><span>Mode gelap</span></button>
+        <form action="<?= site_url('logout') ?>" method="post">
+          <?= csrf_field() ?>
+          <button class="theme-toggle" id="logoutBtn" aria-label="Keluar"><svg class="icon"><use href="#i-logout"/></svg><span>Keluar</span></button>
+        </form>
+        <div class="user-card">
+          <span class="avatar"><?= esc($user['initials']) ?></span>
+          <div><b><?= esc($user['name']) ?></b><span><?= esc($user['roleLabel']) ?></span></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header id="topbar">
+        <h1 id="pageTitle"><?= esc($title) ?></h1>
+        <div class="topbar__tools">
+          <label class="search"><svg class="icon"><use href="#i-search"/></svg><input id="searchInput" type="search" placeholder="Cari kode apartemen…" aria-label="Cari kode apartemen"></label>
+          <label class="batch-select"><span class="sr">Batch</span><select id="batchSelect"></select></label>
+          <button class="icon-btn" id="notifBtn" aria-label="Buka notifikasi"><svg class="icon"><use href="#i-bell"/></svg><span class="badge-dot"></span></button>
+        </div>
+      </header>
+      <main id="view" tabindex="-1" data-page="<?= $page ?>"><?= $this->renderSection('content') ?></main>
+    </div>
+  </div>
+
+  <div class="panel-layer panel-layer--drawer" id="drawer" hidden>
+    <div class="panel-backdrop" data-close-panel></div>
+    <section class="panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <header class="panel__head"><h2 class="panel__title" id="drawerTitle"></h2><button class="icon-btn panel__close" data-close-panel aria-label="Tutup"><svg class="icon"><use href="#i-x"/></svg></button></header>
+      <div class="panel__body"></div>
+    </section>
+  </div>
+
+  <div class="panel-layer panel-layer--modal" id="modal" hidden>
+    <div class="panel-backdrop" data-close-panel></div>
+    <section class="panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="panel__head"><h2 class="panel__title" id="modalTitle"></h2><button class="icon-btn panel__close" data-close-panel aria-label="Tutup"><svg class="icon"><use href="#i-x"/></svg></button></header>
+      <div class="panel__body"></div>
+    </section>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>window.CH = { baseUrl: <?= json_encode(rtrim(base_url(), '/')) ?>, user: <?= json_encode(['role' => $user['role']]) ?>, pages: {}, ui: {} };</script>
+  <script src="<?= asset('assets/vendor/jquery/jquery.min.js') ?>"></script>
+  <script src="<?= asset('assets/vendor/datatables/datatables.min.js') ?>"></script>
+  <script src="<?= asset('assets/crab/js/core.js') ?>"></script>
+  <script src="<?= asset('assets/crab/js/charts.js') ?>"></script>
+  <script src="<?= asset('assets/crab/js/trend-data.js') ?>"></script>
+  <script src="<?= asset('assets/crab/js/data.js') ?>"></script>
+  <?php /* beranda.js memuat drawer apartemen yang dipakai pencarian topbar & Budidaya, jadi dimuat di semua halaman. */ ?>
+  <script src="<?= asset('assets/crab/js/beranda.js') ?>"></script>
+  <?php if ($page !== 'beranda'): ?><script src="<?= asset("assets/crab/js/{$page}.js") ?>"></script><?php endif ?>
+  <?= $this->renderSection('scripts') ?>
+</body>
+</html>
