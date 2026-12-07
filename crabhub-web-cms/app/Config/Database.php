@@ -199,6 +199,8 @@ class Database extends Config
         // we don't overwrite live data on accident.
         if (ENVIRONMENT === 'testing') {
             $this->defaultGroup = 'tests';
+            // Koneksi .env yang sama, tetapi selalu DB terpisah yang boleh dikosongkan tes (docker/initdb/02-test-db.sh).
+            $this->tests = ['database' => 'crab_erp_test', 'DBPrefix' => ''] + $this->default;
         }
     }
 }
