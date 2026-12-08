@@ -2,13 +2,13 @@
 <!doctype html>
 <html lang="id" data-theme="light">
 <head>
-  <?= view('partials/head', ['title' => 'Masuk', 'css' => ['login']]) ?>
+  <?= view('app/_partials/head', ['title' => 'Masuk', 'css' => ['login']]) ?>
 </head>
 <body class="is-login">
-  <?= view('partials/icons') ?>
+  <?= view('app/_partials/icons') ?>
   <div id="login">
     <section class="login-hero" aria-hidden="true">
-      <?= view('partials/brand', ['sub' => 'Budidaya kepiting bakau']) ?>
+      <?= view('app/_partials/brand', ['sub' => 'Budidaya kepiting bakau']) ?>
       <div class="login-map"><?php for ($i = 0; $i < 90; $i++): ?><i class="<?= $i % 17 === 5 ? 'e' : ($i % 23 === 7 ? 'r' : ($i === 40 || $i === 67 ? 'a' : '')) ?>"></i><?php endfor ?></div>
       <div>
         <h2>Pantau seluruh apartemen tanpa harus ke tambak.</h2>

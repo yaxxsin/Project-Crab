@@ -1,12 +1,19 @@
 <?php
 
-namespace App\Controllers;
+namespace App\Controllers\Login;
 
+use App\Controllers\BaseController;
 use App\Database\Seeds\DevSeeder;
 use App\Services\UserAuth;
 use DomainException;
 
-/** Login web owner/manager dari fnd_user (LLD §8). Pekerja lapangan memakai aplikasi mobile. */
+/**
+ * Login › Masuk & keluar web owner/manajer dari fnd_user (LLD §8). Pekerja lapangan memakai aplikasi mobile.
+ *
+ *   GET  /login    halaman login (view login/login)
+ *   POST /login    cek email + kata sandi (UserAuth), simpan akun di sesi
+ *   POST /logout   hapus sesi
+ */
 class Auth extends BaseController
 {
     private const ERRORS = [
@@ -22,7 +29,7 @@ class Auth extends BaseController
             return redirect()->to('/beranda');
         }
 
-        return view('auth/login', ENVIRONMENT === 'development' ? self::demoAccounts() : ['demoAccounts' => [], 'demoPassword' => '']);
+        return view('login/login', ENVIRONMENT === 'development' ? self::demoAccounts() : ['demoAccounts' => [], 'demoPassword' => '']);
     }
 
     public function attempt()

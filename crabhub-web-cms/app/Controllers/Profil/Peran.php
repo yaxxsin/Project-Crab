@@ -1,29 +1,53 @@
 <?php
 
-namespace App\Controllers\Crab\Ajax;
+namespace App\Controllers\Profil;
 
+use App\Controllers\CrabController;
 use App\Services\Crab\AccountService;
 use App\Services\Crab\RuleException;
 
-/** /crab/ajax/peran/… (hak profil.akun): tambah pengguna, aktif/nonaktif akun, rak pekerja, ganti peran akun. */
-class Account extends Action
+/**
+ * Profil › Peran & akses (hak profil.akun): matriks hak per peran (baca saja), pengguna baru, peran & status akun,
+ * rak pekerja. Server memeriksa ulang: owner aktif terakhir, akun sendiri, akun tanpa email.
+ *
+ *   GET   /profil/peran                    halaman
+ *   GET   /crab/ajax/peran                 data
+ *   POST  /crab/ajax/peran/akun            tambah pengguna (nama, email, peran, sandi ≥ 10, rak awal pekerja)
+ *   PATCH /crab/ajax/peran/akun/<id>       {active} atau {responsibility}
+ *   PATCH /crab/ajax/peran/pekerja/<id>    {active} atau {racks}; dipakai halaman Profil › Tambak & pekerja
+ */
+class Peran extends CrabController
 {
+    protected string $page  = 'peran';
+    protected string $menu  = 'profil';
+    protected string $title = 'Peran & akses';
+
+    /** racks: rak awal pekerja baru. */
+    protected array $dataKeys = ['workers', 'responsibilities', 'menus', 'racks'];
+
     public function addAccount()
     {
         return $this->run(function (): array {
             $in   = $this->input();
-            $data = ['name' => trim((string) ($in['name'] ?? '')), 'email' => strtolower(trim((string) ($in['email'] ?? ''))),
-                'role' => (string) ($in['role'] ?? ''), 'rack' => trim((string) ($in['rack'] ?? '')), 'password' => (string) ($in['password'] ?? '')];
-            // Kata sandi minimal 10 karakter (PRD LLD §10).
-            $this->check(['name' => ['label' => 'Nama', 'rules' => 'required|max_length[150]'], 'email' => ['label' => 'Email', 'rules' => 'required|valid_email|max_length[150]'],
-                'role' => ['label' => 'Peran', 'rules' => 'required|max_length[30]'], 'rack' => ['label' => 'Rak', 'rules' => 'permit_empty|max_length[20]'],
-                'password' => ['label' => 'Kata sandi', 'rules' => 'required|min_length[10]|max_length[128]']], $data);
+            $data = [
+                'name'     => trim((string) ($in['name'] ?? '')),
+                'email'    => strtolower(trim((string) ($in['email'] ?? ''))),
+                'role'     => (string) ($in['role'] ?? ''),
+                'rack'     => trim((string) ($in['rack'] ?? '')),
+                'password' => (string) ($in['password'] ?? ''),
+            ];
+            $this->check([
+                'name'     => ['label' => 'Nama', 'rules' => 'required|max_length[150]'],
+                'email'    => ['label' => 'Email', 'rules' => 'required|valid_email|max_length[150]'],
+                'role'     => ['label' => 'Peran', 'rules' => 'required|max_length[30]'],
+                'rack'     => ['label' => 'Rak', 'rules' => 'permit_empty|max_length[20]'],
+                'password' => ['label' => 'Kata sandi', 'rules' => 'required|min_length[10]|max_length[128]'], // LLD §8
+            ], $data);
 
             return (new AccountService($this->user()))->addAccount($data['name'], $data['email'], $data['role'], $data['password'], $data['rack']);
         }, static fn (array $d): string => "Akun {$d['name']} ditambahkan");
     }
 
-    /** Body {active: bool} atau {racks: [kode rak]}. */
     public function updateWorker(string $userId)
     {
         return $this->run(function () use ($userId): array {
@@ -42,7 +66,6 @@ class Account extends Action
             : 'Rak ' . (implode(', ', $d['racks']) ?: '—') . " untuk {$d['name']}");
     }
 
-    /** Body {active: bool} atau {responsibility: id}. */
     public function updateAccount(string $userId)
     {
         return $this->run(function () use ($userId): array {

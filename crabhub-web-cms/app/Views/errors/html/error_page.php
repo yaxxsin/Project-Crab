@@ -2,7 +2,7 @@
 <!doctype html>
 <html lang="id" data-theme="light">
 <head>
-  <?= view('partials/head', ['title' => $heading]) ?>
+  <?= view('app/_partials/head', ['title' => $heading]) ?>
   <style>.error-page{min-height:100dvh;display:grid;place-items:center;padding:32px}.error-page .card{max-width:440px;text-align:center}.error-page .code{font-family:var(--font-mono);color:var(--text-3)}.error-page .btn{margin-top:16px;display:inline-flex;text-decoration:none}</style>
 </head>
 <body>

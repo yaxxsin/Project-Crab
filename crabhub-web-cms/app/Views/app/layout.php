@@ -26,15 +26,15 @@ $subpages = array_map(static fn (array $tabs): array => array_filter($tabs, $can
 <!doctype html>
 <html lang="id" data-theme="light">
 <head>
-  <?= view('partials/head', ['title' => $title, 'css' => array_unique(['shell', 'beranda', $page])]) ?>
+  <?= view('app/_partials/head', ['title' => $title, 'css' => array_unique(['shell', 'beranda', $page])]) ?>
 </head>
 <body>
-  <?= view('partials/icons') ?>
+  <?= view('app/_partials/icons') ?>
   <a class="skip" href="#view">Lewati ke konten</a>
 
   <div class="app">
     <aside id="sidebar" aria-label="Navigasi utama">
-      <?= view('partials/brand', ['sub' => $user['farm']]) ?>
+      <?= view('app/_partials/brand', ['sub' => $user['farm']]) ?>
       <nav>
         <?php foreach ($nav as $slug => [$label, $icon]): ?>
         <a href="<?= site_url($slug) ?>" data-page="<?= $slug ?>" aria-label="<?= $label ?>"<?= $slug === $menu ? ' aria-current="page"' : '' ?>><svg class="icon"><use href="#<?= $icon ?>"/></svg><span><?= $label ?></span><?php if ($slug === 'catatan'): ?><em class="nav-badge" id="catatanBadge" hidden></em><?php endif ?></a>
