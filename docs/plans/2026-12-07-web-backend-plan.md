@@ -143,4 +143,6 @@ dari DB, konsol bersih. Suite 69 tes lulus. Sisa ke plan deploy: `cookie.secure`
 
 - API mobile, token perangkat, offline-sync, tugas & scheduler, foto bukti & GDrive, panen, notifikasi → plan mobile (Fase 2 produk).
 - KPI/HPP, laporan PDF/XLSX, Analitik nyata → Fase 3 produk.
+- Ditunda (keputusan 07-12-2026): ubah durasi & jadwal per batch (F-15) → bersama penjadwal tugas di plan mobile;
+  biaya tambahan batch (F-24, `crab_cost_details`) → bersama HPP di Fase 3. Durasi tetap diisi saat batch dibuat.
 - `docker-compose.prod.yml`, nginx, CSP + nonce, `cookie.secure` → plan deploy.
