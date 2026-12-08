@@ -1,13 +1,28 @@
 <?php
 
-namespace App\Controllers\Crab\Ajax;
+namespace App\Controllers\Budidaya;
 
+use App\Controllers\CrabController;
 use App\Services\Crab\RackService;
 
-/** /crab/ajax/rak…: tambah/ubah/hapus rak, generate & hapus box (validateRack, validateGenerateBoxes di rak.js). */
-class Rack extends Action
+/**
+ * Budidaya › Rak & box: tambah/ubah/hapus rak, generate & hapus box (validateRack, validateGenerateBoxes di rak.js).
+ *
+ *   GET    /budidaya/rak                  halaman
+ *   GET    /crab/ajax/rak                 data
+ *   POST   /crab/ajax/rak                 tambah rak
+ *   PATCH  /crab/ajax/rak/<kode>          ubah catatan rak
+ *   DELETE /crab/ajax/rak/<kode>          hapus rak kosong
+ *   POST   /crab/ajax/rak/<kode>/box      generate box
+ *   DELETE /crab/ajax/rak/box/<kode>      hapus box kosong
+ */
+class Rak extends CrabController
 {
-    private const NOTE = ['label' => 'Catatan', 'rules' => 'permit_empty|max_length[200]'];
+    protected string $page  = 'rak';
+    protected string $menu  = 'budidaya';
+    protected string $title = 'Rak & Box';
+
+    protected array $dataKeys = ['batches', 'apartments', 'workers', 'racks', 'lastBoxNo'];
 
     public function create()
     {

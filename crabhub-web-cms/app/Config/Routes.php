@@ -2,48 +2,85 @@
 
 use CodeIgniter\Router\RouteCollection;
 
-/** @var RouteCollection $routes */
-$routes->get('login', 'Auth::login');
-$routes->post('login', 'Auth::attempt');
-$routes->post('logout', 'Auth::logout');
+/**
+ * Rute web CrabHub. Satu blok per menu sidebar (folder app/Controllers/<Menu>/), urut seperti sidebar.
+ *
+ * Pola tiap halaman (lihat App\Controllers\CrabController):
+ *   GET <url>                                  halaman
+ *   GET crab/ajax/<page>                       data JSON halaman
+ *   POST|PATCH|DELETE crab/ajax/<page>/…       aksi tulis
+ * Hak dari MenuAccessFilter: GET = Baca, POST = Tambah, PATCH = Ubah, DELETE = Hapus, atas menu halaman <page>.
+ *
+ * @var RouteCollection $routes
+ */
+
+// Login
+$routes->get('login', 'Login\Auth::login');
+$routes->post('login', 'Login\Auth::attempt');
+$routes->post('logout', 'Login\Auth::logout');
 
 $routes->group('', ['filter' => ['auth', 'menu']], static function (RouteCollection $routes): void {
     $routes->get('/', static fn () => redirect()->to('/beranda'));
-    $routes->get('beranda', 'Crab\Dashboard::index');
-    $routes->get('budidaya', 'Crab\Batch::index');
-    $routes->get('pakan', 'Crab\Stock::index');
-    $routes->get('analitik', 'Crab\Analytics::index');
-    $routes->get('catatan', 'Crab\SyncReview::index');
-    $routes->get('profil', 'Crab\Setting::index');
-    $routes->get('budidaya/rak', 'Crab\Apartment::index');
-    $routes->get('pakan/penyesuaian', 'Crab\Stock::adjustment');
-    $routes->get('catatan/input-manual', 'Crab\ManualEntry::index');
-    $routes->get('profil/peran', 'Setup\Responsibility::index');
 
+    // Layout: topbar & pencarian box di semua halaman.
+    $routes->get('crab/ajax/shell', 'Shell::topbar');
+    $routes->get('crab/ajax/apartments', 'Shell::search');
     // Isi label QR box (K-11): pindaian di web membuka detail box di Beranda; aplikasi lapangan membaca kodenya dari URL.
     $routes->get('a/(:segment)', static fn (string $code) => redirect()->to('/beranda?apt=' . rawurlencode(strtoupper($code))));
-    $routes->get('crab/ajax/shell', 'Crab\Ajax\Page::shell');
-    $routes->get('crab/ajax/qr', 'Crab\Ajax\Page::qr');
-    $routes->get('crab/ajax/apartments', 'Crab\Ajax\Page::apartments');
-    $routes->get('crab/ajax/(beranda|budidaya|pakan|analitik|catatan|profil|rak|penyesuaian|input-manual|peran)', 'Crab\Ajax\Page::show/$1');
 
-    // Aksi tulis (Fase 8). Hak dari metode HTTP di MenuAccessFilter: POST = Tambah, PATCH = Ubah, DELETE = Hapus.
-    $routes->post('crab/ajax/input-manual/(tebar|bobot|air|mortalitas)', 'Crab\Ajax\FieldEntry::create/$1');
-    $routes->post('crab/ajax/pakan/jenis', 'Crab\Ajax\Feed::addItem');
-    $routes->delete('crab/ajax/pakan/jenis/(:num)', 'Crab\Ajax\Feed::removeItem/$1');
-    $routes->post('crab/ajax/pakan/penerimaan', 'Crab\Ajax\Feed::receive');
-    $routes->post('crab/ajax/penyesuaian', 'Crab\Ajax\Feed::adjust');
-    $routes->post('crab/ajax/rak', 'Crab\Ajax\Rack::create');
-    $routes->post('crab/ajax/rak/(:segment)/box', 'Crab\Ajax\Rack::generate/$1');
-    $routes->patch('crab/ajax/rak/(:segment)', 'Crab\Ajax\Rack::note/$1');
-    $routes->delete('crab/ajax/rak/box/(:segment)', 'Crab\Ajax\Rack::removeBox/$1');
-    $routes->delete('crab/ajax/rak/(:segment)', 'Crab\Ajax\Rack::remove/$1');
-    $routes->post('crab/ajax/budidaya', 'Crab\Ajax\Batch::create');
-    $routes->patch('crab/ajax/budidaya/mulai', 'Crab\Ajax\Batch::start');
-    $routes->patch('crab/ajax/budidaya/karantina', 'Crab\Ajax\Batch::quarantine');
-    $routes->patch('crab/ajax/profil', 'Crab\Ajax\Profile::update');
-    $routes->patch('crab/ajax/profil/ambang', 'Crab\Ajax\Profile::thresholds');
-    $routes->patch('crab/ajax/peran/pekerja/(:segment)', 'Crab\Ajax\Account::updateWorker/$1');
-    $routes->post('crab/ajax/peran/akun', 'Crab\Ajax\Account::addAccount');
-    $routes->patch('crab/ajax/peran/akun/(:segment)', 'Crab\Ajax\Account::updateAccount/$1');
+    // Beranda
+    $routes->get('beranda', 'Beranda\Beranda::index');
+    $routes->get('crab/ajax/beranda', 'Beranda\Beranda::data');
+
+    // Budidaya › Batch & apartemen
+    $routes->get('budidaya', 'Budidaya\Batch::index');
+    $routes->get('crab/ajax/budidaya', 'Budidaya\Batch::data');
+    $routes->post('crab/ajax/budidaya', 'Budidaya\Batch::create');
+    $routes->patch('crab/ajax/budidaya/mulai', 'Budidaya\Batch::start');
+    $routes->patch('crab/ajax/budidaya/karantina', 'Budidaya\Batch::quarantine');
+    // Budidaya › Cetak QR (tab di halaman Budidaya)
+    $routes->get('crab/ajax/qr', 'Budidaya\Qr::labels');
+    // Budidaya › Rak & box
+    $routes->get('budidaya/rak', 'Budidaya\Rak::index');
+    $routes->get('crab/ajax/rak', 'Budidaya\Rak::data');
+    $routes->post('crab/ajax/rak', 'Budidaya\Rak::create');
+    $routes->post('crab/ajax/rak/(:segment)/box', 'Budidaya\Rak::generate/$1');
+    $routes->patch('crab/ajax/rak/(:segment)', 'Budidaya\Rak::note/$1');
+    $routes->delete('crab/ajax/rak/box/(:segment)', 'Budidaya\Rak::removeBox/$1');
+    $routes->delete('crab/ajax/rak/(:segment)', 'Budidaya\Rak::remove/$1');
+
+    // Pakan › Stok & pembelian
+    $routes->get('pakan', 'Pakan\Stok::index');
+    $routes->get('crab/ajax/pakan', 'Pakan\Stok::data');
+    $routes->post('crab/ajax/pakan/jenis', 'Pakan\Stok::addItem');
+    $routes->delete('crab/ajax/pakan/jenis/(:num)', 'Pakan\Stok::removeItem/$1');
+    $routes->post('crab/ajax/pakan/penerimaan', 'Pakan\Stok::receive');
+    // Pakan › Penyesuaian stok
+    $routes->get('pakan/penyesuaian', 'Pakan\Penyesuaian::index');
+    $routes->get('crab/ajax/penyesuaian', 'Pakan\Penyesuaian::data');
+    $routes->post('crab/ajax/penyesuaian', 'Pakan\Penyesuaian::adjust');
+
+    // Analitik
+    $routes->get('analitik', 'Analitik\Analitik::index');
+    $routes->get('crab/ajax/analitik', 'Analitik\Analitik::data');
+
+    // Catatan › Tinjau & bukti
+    $routes->get('catatan', 'Catatan\Tinjau::index');
+    $routes->get('crab/ajax/catatan', 'Catatan\Tinjau::data');
+    // Catatan › Input manual
+    $routes->get('catatan/input-manual', 'Catatan\InputManual::index');
+    $routes->get('crab/ajax/input-manual', 'Catatan\InputManual::data');
+    $routes->post('crab/ajax/input-manual/(tebar|bobot|air|mortalitas)', 'Catatan\InputManual::create/$1');
+
+    // Profil › Tambak & pekerja
+    $routes->get('profil', 'Profil\Tambak::index');
+    $routes->get('crab/ajax/profil', 'Profil\Tambak::data');
+    $routes->patch('crab/ajax/profil', 'Profil\Tambak::update');
+    $routes->patch('crab/ajax/profil/ambang', 'Profil\Tambak::thresholds');
+    // Profil › Peran & akses
+    $routes->get('profil/peran', 'Profil\Peran::index');
+    $routes->get('crab/ajax/peran', 'Profil\Peran::data');
+    $routes->post('crab/ajax/peran/akun', 'Profil\Peran::addAccount');
+    $routes->patch('crab/ajax/peran/akun/(:segment)', 'Profil\Peran::updateAccount/$1');
+    $routes->patch('crab/ajax/peran/pekerja/(:segment)', 'Profil\Peran::updateWorker/$1');
 });
