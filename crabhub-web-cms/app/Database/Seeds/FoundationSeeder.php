@@ -51,7 +51,7 @@ class FoundationSeeder extends Seeder
         return [
             'CRAB_OWNER'   => $all,
             'CRAB_MANAGER' => array_diff_key($all, ['analitik' => 1, 'profil.akun' => 1]),
-            'CRAB_WORKER'  => ['m.tugas' => 'RE', 'm.tebar' => 'RI', 'm.pakan' => 'RI', 'm.air' => 'RI', 'm.mortalitas' => 'RI', 'm.panen' => 'RI'],
+            'CRAB_WORKER'  => ['m.tugas' => 'RE', 'm.tebar' => 'RI', 'm.pakan' => 'RI', 'm.air' => 'RI', 'm.mortalitas' => 'RI', 'm.panen' => 'RI', 'm.karantina' => 'RI'],
         ];
     }
 

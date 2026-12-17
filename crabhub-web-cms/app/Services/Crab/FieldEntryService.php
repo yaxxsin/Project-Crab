@@ -34,6 +34,16 @@ final class FieldEntryService extends TenantService
                  ORDER BY b.start_date DESC LIMIT 1 FOR UPDATE OF b",
                 [$a['apartment_id'], $this->user['company_id'], $this->user['site_id']],
             )->getRowArray();
+            if ($batch === null) {
+                $closed = $this->db->query(
+                    "SELECT b.batch_num FROM crab_batch_headers_all b JOIN crab_batch_apartments ba USING (batch_header_id)
+                     WHERE ba.apartment_id = ? AND b.document_status = 'CLOSED' AND b.close_date >= ?::date ORDER BY b.close_date DESC LIMIT 1",
+                    [$a['apartment_id'], substr($capturedAt, 0, 10)],
+                )->getRow();
+                if ($closed !== null) {
+                    throw new RuleException('BATCH_CLOSED', "Batch {$closed->batch_num} sudah ditutup; tebar menunggu ditinjau pemilik.");
+                }
+            }
             if ($batch === null || (isset($offline['batch_header_id']) && (int) $offline['batch_header_id'] !== (int) $batch['batch_header_id'])) {
                 throw new RuleException('NOT_IN_BATCH', "Box {$a['apartment_code']} bukan bagian batch berjalan.", 422);
             }
@@ -70,23 +80,68 @@ final class FieldEntryService extends TenantService
         });
     }
 
-    public function weigh(string $code, float $weightG, string $date): array
+    /**
+     * Bobot sampel; satu per kepiting per hari. Web: $capturedAt = tanggal form. Mobile: waktu HP + $offline
+     * (client_reference_id, device_id, sync_flag).
+     *
+     * @return array{apt: string, id: int}
+     */
+    public function weigh(string $code, float $weightG, string $capturedAt, array $offline = []): array
     {
-        return $this->tx(function () use ($code, $weightG, $date): array {
-            $c = $this->liveCycle($code);
+        return $this->tx(function () use ($code, $weightG, $capturedAt, $offline): array {
+            $c    = $this->liveCycle($code);
+            $at   = strlen($capturedAt) === 10 ? $this->at($capturedAt) : $capturedAt;
+            $date = substr($at, 0, 10);
             if ($date < substr($c['start_at'], 0, 10)) {
                 throw new RuleException('DATE_BEFORE_STOCKING', 'Tanggal sebelum kepiting ditebar.', 422);
             }
-            $at = $this->at($date);
             if ($this->db->query('SELECT 1 FROM crab_weight_samples WHERE cycle_id = ? AND captured_at::date = ?', [$c['cycle_id'], $date])->getRow()) {
                 throw new RuleException('WEIGHT_EXISTS', "Bobot {$c['apartment_code']} untuk tanggal itu sudah dicatat.");
             }
             $row = ['cycle_id' => $c['cycle_id'], 'batch_header_id' => $c['batch_header_id'], 'weight_g' => $weightG,
-                'cycle_client_ref' => $c['client_reference_id'], 'captured_at' => $at];
+                'cycle_client_ref' => $c['client_reference_id'], 'captured_at' => $at] + self::offlineCols($offline);
             $this->db->table('crab_weight_samples')->insert($this->row($row));
-            $this->audit('crab_weight_samples', $this->db->insertID(), 'INSERT', null, $row);
+            $id = (int) $this->db->insertID();
+            $this->audit('crab_weight_samples', $id, 'INSERT', null, $row);
 
-            return ['apt' => $c['apartment_code']];
+            return ['apt' => $c['apartment_code'], 'id' => $id];
+        });
+    }
+
+    /**
+     * Pindah kepiting antara box produksi dan box karantina batch yang sama (F-21); riwayat siklus tetap, box asal kosong.
+     *
+     * @return array{from: string, to: string, id: int}
+     */
+    public function transfer(string $fromCode, string $toCode, ?string $reason, string $capturedAt, array $offline = []): array
+    {
+        return $this->tx(function () use ($fromCode, $toCode, $reason, $capturedAt, $offline): array {
+            $c    = $this->liveCycle($fromCode);
+            $from = $this->apartment($fromCode);
+            $to   = $this->apartment($toCode);
+            if ($from['is_quarantine'] === $to['is_quarantine']) {
+                throw new RuleException('QUARANTINE_ONLY', 'Pindah hanya dari box produksi ke box karantina, atau sebaliknya.', 422);
+            }
+            if ($to['cycle'] !== null) {
+                throw new RuleException('APARTMENT_OCCUPIED', "Box {$to['apartment_code']} sudah terisi.");
+            }
+            if ($this->db->table('crab_batch_apartments')->where(['batch_header_id' => $c['batch_header_id'], 'apartment_id' => $to['apartment_id']])->countAllResults() === 0) {
+                throw new RuleException('NOT_IN_BATCH', "Box {$to['apartment_code']} bukan bagian batch kepiting ini.", 422);
+            }
+            $toQuarantine = $to['is_quarantine'] === 't';
+            $row          = [
+                'cycle_id' => $c['cycle_id'], 'from_apartment_id' => $from['apartment_id'], 'to_apartment_id' => $to['apartment_id'],
+                'reason'   => $reason ?? ($toQuarantine ? 'Pindah ke karantina' : 'Kembali dari karantina'),
+                'cycle_client_ref' => $c['client_reference_id'], 'captured_at' => $capturedAt,
+            ] + self::offlineCols($offline);
+            $this->db->table('crab_apartment_transfers')->insert($this->row($row));
+            $id = (int) $this->db->insertID();
+            $this->audit('crab_apartment_transfers', $id, 'INSERT', null, $row);
+            $this->db->table('crab_cycles')->where('cycle_id', $c['cycle_id'])->update($this->touch(['apartment_id' => $to['apartment_id']]));
+            $this->db->table('crab_apartments')->where('apartment_id', $from['apartment_id'])->update($this->touch(['apartment_status' => 'EMPTY']));
+            $this->db->table('crab_apartments')->where('apartment_id', $to['apartment_id'])->update($this->touch(['apartment_status' => $toQuarantine ? 'QUARANTINE' : 'OCCUPIED']));
+
+            return ['from' => $from['apartment_code'], 'to' => $to['apartment_code'], 'id' => $id];
         });
     }
 
@@ -122,27 +177,40 @@ final class FieldEntryService extends TenantService
         });
     }
 
-    public function death(string $code, string $cause, string $note): array
+    /**
+     * Kematian; box kembali kosong. Mobile: $capturedAt + $offline (juga disposal_method, estimated_weight_g).
+     *
+     * @return array{apt: string, id: int}
+     */
+    public function death(string $code, string $cause, string $note, ?string $capturedAt = null, array $offline = []): array
     {
-        return $this->tx(function () use ($code, $cause, $note): array {
+        return $this->tx(function () use ($code, $cause, $note, $capturedAt, $offline): array {
             $c   = $this->liveCycle($code);
-            $now = date('Y-m-d H:i:s');
+            $now = $capturedAt ?? date('Y-m-d H:i:s');
             $row = [
                 'cycle_id' => $c['cycle_id'], 'batch_header_id' => $c['batch_header_id'], 'apartment_id' => $c['apartment_id'],
                 'cause'    => $note === '' ? $cause : "{$cause} · {$note}", 'cycle_client_ref' => $c['client_reference_id'], 'captured_at' => $now,
-                'estimated_weight_g' => $this->db->query(
+                'disposal_method' => $offline['disposal_method'] ?? null,
+                'estimated_weight_g' => $offline['estimated_weight_g'] ?? $this->db->query(
                     'SELECT COALESCE((SELECT weight_g FROM crab_weight_samples WHERE cycle_id = ? ORDER BY captured_at DESC LIMIT 1),
                                      (SELECT initial_weight_g FROM crab_stockings WHERE cycle_id = ?)) AS w',
                     [$c['cycle_id'], $c['cycle_id']],
                 )->getRow()->w,
-            ];
+            ] + self::offlineCols($offline);
             $this->db->table('crab_mortalities')->insert($this->row($row));
-            $this->audit('crab_mortalities', $this->db->insertID(), 'INSERT', null, $row);
+            $id = (int) $this->db->insertID();
+            $this->audit('crab_mortalities', $id, 'INSERT', null, $row);
             $this->db->table('crab_cycles')->where('cycle_id', $c['cycle_id'])->update($this->touch(['cycle_status' => 'DEAD', 'end_at' => $now]));
             $this->db->table('crab_apartments')->where('apartment_id', $c['apartment_id'])->update($this->touch(['apartment_status' => 'EMPTY']));
 
-            return ['apt' => $c['apartment_code']];
+            return ['apt' => $c['apartment_code'], 'id' => $id];
         });
+    }
+
+    /** Kolom offline yang diisi bila ada (entri web: client_reference_id default UUID, device_id null). */
+    private static function offlineCols(array $offline): array
+    {
+        return array_filter(array_intersect_key($offline, array_flip(['client_reference_id', 'device_id', 'sync_flag'])), static fn ($v): bool => $v !== null);
     }
 
     /** Siklus hidup di box; box kosong → 409. */

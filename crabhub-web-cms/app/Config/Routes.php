@@ -101,6 +101,6 @@ $routes->group('api/mobile/crab', ['namespace' => 'App\Controllers\Api'], static
         $routes->get('changes', 'CrabMobile::changes');
         $routes->get('apartment/(:segment)', 'CrabMobile::apartment/$1');
         $routes->post('offline-sync', 'CrabSync::batch');
-        $routes->post('(stocking)', 'CrabMobile::transaction/$1');
+        $routes->post('(stocking|transfer|weight-sample|mortality|harvest)', 'CrabMobile::transaction/$1');
     });
 });
