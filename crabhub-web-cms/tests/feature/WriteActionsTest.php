@@ -30,7 +30,7 @@ final class WriteActionsTest extends CIUnitTestCase
         MenuAccess::forget();
         $this->db->transBegin();
         $filters                    = config('Filters'); // token CSRF diuji di WebAuthTest
-        $filters->globals['before'] = array_values(array_diff($filters->globals['before'], ['csrf']));
+        unset($filters->globals['before']['csrf']); // csrf terdaftar dengan pengecualian api/mobile/crab/*
     }
 
     protected function tearDown(): void
