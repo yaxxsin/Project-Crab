@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Crab\Sync;
 
 use App\Libraries\MenuAccess;
+use App\Services\Crab\NotificationService;
 use App\Services\Crab\RuleException;
 use App\Services\Crab\Sync\Handlers\FeedingHandler;
 use App\Services\Crab\Sync\Handlers\HarvestHandler;
@@ -12,6 +13,8 @@ use App\Services\Crab\Sync\Handlers\MortalityHandler;
 use App\Services\Crab\Sync\Handlers\StockingHandler;
 use App\Services\Crab\Sync\Handlers\StockTransferHandler;
 use App\Services\Crab\Sync\Handlers\TransferHandler;
+use App\Services\Crab\Sync\Handlers\WaterLogHandler;
+use App\Services\Crab\Sync\Handlers\WaterReportHandler;
 use App\Services\Crab\Sync\Handlers\WeightSampleHandler;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
@@ -42,6 +45,8 @@ final class SyncService
         'harvest'        => HarvestHandler::class,
         'stock_transfer' => StockTransferHandler::class,
         'feeding'        => FeedingHandler::class,
+        'water_log'      => WaterLogHandler::class,
+        'water_report'   => WaterReportHandler::class,
     ];
 
     /** Hak menu mobile per jenis (fnd_resp_role). */
@@ -280,6 +285,9 @@ final class SyncService
     {
         $this->db->transBegin();
         $this->log($item, $status, $target, $code, $message, $table);
+        if ($status === 'CONFLICT') {
+            (new NotificationService($this->user, $this->db))->notifyManagers('SYNC_CONFLICT', 'Entri HP perlu ditinjau', $message ?? (string) $code, 'SYNC_LOG', (int) $this->db->insertID());
+        }
         $this->db->transCommit();
 
         return self::result($item->clientRef, $status, $target, $code, $message, $http);
