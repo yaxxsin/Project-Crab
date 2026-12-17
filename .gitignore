@@ -1,0 +1,5 @@
+# File agen AI (lokal saja)
+.claude/
+.agents/
+skills-lock.json
+AGENT.md
