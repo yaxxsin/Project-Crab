@@ -3,7 +3,7 @@
   const { data, fmt, esc } = CH;
   const STATUSES = ['terisi', 'kosong', 'siap panen', 'perlu cek'];
 
-  /** Validasi form batch (sama dengan Crab\Ajax\Batch::create). name: 1–150 karakter; days: bilangan bulat 15–60. */
+  /** Validasi form batch (sama dengan Budidaya\Batch::create/schedule). name: 1–150 karakter; days: bilangan bulat 15–60; harga bibit ≥ 0 boleh kosong. */
   function validateBatchForm(input) {
     const errors = {};
     const intIn = (v, lo, hi) => {
@@ -15,6 +15,9 @@
     const name = String(input.name == null ? '' : input.name).trim();
     if (!name || name.length > 150) errors.name = 'Nama batch 1–150 karakter.';
     if (intIn(input.days, 15, 60) == null) errors.days = 'Masa pembesaran 15–60 hari.';
+    const cost = String(input.seedCost == null ? '' : input.seedCost).trim();
+    if (cost !== '' && !(/^\d+(\.\d+)?$/.test(cost) && +cost <= 1000000)) errors.seedCost = 'Harga bibit angka 0–1.000.000.';
+    if ('feedTime' in input && input.feedTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.feedTime)) errors.feedTime = 'Jam pakan HH:MM.';
     return { ok: Object.keys(errors).length === 0, errors };
   }
   window.validateBatchForm = validateBatchForm;
@@ -142,7 +145,7 @@
 
   function openWizard(trigger) {
     const now = new Date();
-    const st = { step: 1, name: `Batch ${MONTHS[now.getMonth()]} ${now.getFullYear()}`, days: '30' };
+    const st = { step: 1, name: `Batch ${MONTHS[now.getMonth()]} ${now.getFullYear()}`, days: '30', seedCost: '' };
     const body = CH.ui.modal.open('Buat batch baru', '', trigger);
     const stepper = () => `<ol class="stepper" aria-label="Langkah">${['Nama & masa', 'Box tambak', 'Konfirmasi'].map((s, i) => `<li${st.step === i + 1 ? ' aria-current="step"' : ''}>${i + 1}. ${s}</li>`).join('')}</ol>`;
 
@@ -152,6 +155,7 @@
         content = `<form data-form novalidate>
           <div class="field"><label for="wName">Nama batch</label><input class="input" id="wName" maxlength="150" value="${esc(st.name)}" /><span class="field-error" id="eName"></span></div>
           <div class="field" style="margin-top:12px"><label for="wDays">Masa pembesaran (hari)</label><input class="input" id="wDays" inputmode="numeric" value="${esc(st.days)}" /><span class="field-error" id="eDays"></span><span class="field-hint">Default 30 hari; dapat disesuaikan 15–60.</span></div>
+          <div class="field" style="margin-top:12px"><label for="wCost">Harga bibit per ekor (Rp)</label><input class="input" id="wCost" inputmode="decimal" value="${esc(st.seedCost)}" /><span class="field-error" id="eCost"></span><span class="field-hint">Dipakai untuk tebar dari aplikasi HP. Boleh diisi nanti.</span></div>
           <div class="modal-actions"><button type="button" class="btn" data-cancel>Batal</button><button type="submit" class="btn btn--primary">Lanjut</button></div></form>`;
       } else if (st.step === 2) {
         const racks = CH.racks().map((r) => [r, data.apartments.filter((a) => a.rack === r).length]);
@@ -172,18 +176,19 @@
       if (e.target.closest('[data-cancel]')) CH.ui.modal.close();
       else if (e.target.closest('[data-back]')) { st.step--; draw(); }
       else if (e.target.closest('[data-next]')) { st.step++; draw(); }
-      else if (e.target.closest('[data-create]')) batchAction(e.target.closest('[data-create]'), 'POST', 'budidaya', { name: st.name, days: st.days });
+      else if (e.target.closest('[data-create]')) batchAction(e.target.closest('[data-create]'), 'POST', 'budidaya', { name: st.name, days: st.days, seedCost: st.seedCost });
     };
     body.onsubmit = (e) => {
       e.preventDefault();
-      const name = body.querySelector('#wName').value.trim(), days = body.querySelector('#wDays').value.trim();
-      const res = validateBatchForm({ name, days });
+      const name = body.querySelector('#wName').value.trim(), days = body.querySelector('#wDays').value.trim(), seedCost = body.querySelector('#wCost').value.trim();
+      const res = validateBatchForm({ name, days, seedCost });
+      body.querySelector('#eCost').textContent = res.errors.seedCost || '';
       body.querySelector('#eName').textContent = res.errors.name || '';
       body.querySelector('#eDays').textContent = res.errors.days || '';
       body.querySelector('#wName').setAttribute('aria-invalid', String(!!res.errors.name));
       body.querySelector('#wDays').setAttribute('aria-invalid', String(!!res.errors.days));
       if (!res.ok) return;
-      st.name = name; st.days = String(parseInt(days, 10)); st.step = 2; draw();
+      st.name = name; st.days = String(parseInt(days, 10)); st.seedCost = seedCost; st.step = 2; draw();
     };
     draw();
   }
@@ -194,18 +199,40 @@
     body.querySelector('[data-ok]').onclick = (e) => batchAction(e.currentTarget, 'PATCH', 'budidaya/mulai', { batch: batch.id });
   }
 
+  /* ---------- jadwal batch (F-15) ---------- */
+  const WEEKDAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+  function openSchedule(batch, trigger) {
+    const opts = WEEKDAYS.map((d, i) => `<option value="${i + 1}"${batch.waterWeekday === i + 1 ? ' selected' : ''}>${d}</option>`).join('');
+    const body = CH.ui.modal.open('Jadwal ' + batch.id, `<div class="stack">
+      <div class="field"><label for="sDays">Masa pembesaran (hari)</label><input class="input" id="sDays" inputmode="numeric" value="${esc(batch.totalDays)}" /><span class="field-error" id="sEDays"></span><span class="field-hint">Kepiting yang sudah ditebar tetap memakai durasi lama.</span></div>
+      <div class="field"><label for="sFeed">Jam pakan</label><input class="input" id="sFeed" type="time" value="${esc(batch.feedTime || '')}" /><span class="field-error" id="sEFeed"></span></div>
+      <div class="field"><label for="sWater">Hari cek air</label><select class="input" id="sWater">${opts}</select></div>
+      <div class="field"><label for="sCost">Harga bibit per ekor (Rp)</label><input class="input" id="sCost" inputmode="decimal" value="${batch.seedCost == null ? '' : esc(batch.seedCost)}" /><span class="field-error" id="sECost"></span></div>
+      <p class="field-hint">Tugas mulai besok dibuat ulang dengan jadwal baru.</p></div>
+      <div class="modal-actions"><button class="btn" data-close-panel>Batal</button><button class="btn btn--primary" data-ok>Simpan jadwal</button></div>`, trigger);
+    body.querySelector('[data-ok]').addEventListener('click', (e) => {
+      const v = { days: body.querySelector('#sDays').value.trim(), feedTime: body.querySelector('#sFeed').value, waterWeekday: body.querySelector('#sWater').value, seedCost: body.querySelector('#sCost').value.trim() };
+      const res = validateBatchForm({ name: batch.name, ...v });
+      body.querySelector('#sEDays').textContent = res.errors.days || '';
+      body.querySelector('#sEFeed').textContent = res.errors.feedTime || '';
+      body.querySelector('#sECost').textContent = res.errors.seedCost || '';
+      if (res.ok) batchAction(e.currentTarget, 'PATCH', 'budidaya/jadwal', { batch: batch.id, ...v });
+    });
+  }
+
   /* ---------- halaman ---------- */
   const BATCH_PILL = { berjalan: 'pill--success', selesai: '', direncanakan: 'pill--amber' };
 
   CH.router.register('budidaya', {
     render(root) {
       const sel = data.batches.find((b) => b.id === CH.store.batchId);
-      const batchRows = data.batches.map((b) => `<tr${b.id === sel?.id ? ' class="is-selected"' : ''}><td class="mono">${esc(b.id)}</td><td>${esc(b.name)}</td><td><span class="pill ${BATCH_PILL[b.status]}">${esc(b.status[0].toUpperCase() + b.status.slice(1))}</span></td><td class="num">${b.status === 'direncanakan' ? '—' : 'Hari ' + esc(b.day) + ' / ' + esc(b.totalDays)}</td><td class="num">${esc(b.apartments)}</td><td class="num">${b.sr != null ? fmt.pct(b.sr) : '—'}</td></tr>`).join('');
+      const batchRows = data.batches.map((b) => `<tr${b.id === sel?.id ? ' class="is-selected"' : ''}><td class="mono">${esc(b.id)}</td><td>${esc(b.name)}${b.status === 'berjalan' && b.seedCost == null ? ' <span class="pill pill--amber">Harga bibit belum diisi</span>' : ''}</td><td><span class="pill ${BATCH_PILL[b.status]}">${esc(b.status[0].toUpperCase() + b.status.slice(1))}</span></td><td class="num">${b.status === 'direncanakan' ? '—' : 'Hari ' + esc(b.day) + ' / ' + esc(b.totalDays)}</td><td class="num">${esc(b.apartments)}</td><td class="num">${b.sr != null ? fmt.pct(b.sr) : '—'}</td></tr>`).join('');
       const running = sel?.status === 'berjalan';
       root.innerHTML = `<div class="grid">
         <div class="card card--flush col-12"><div class="section-head card-pad"><h2>Batch budidaya</h2>${CH.auth.can('budidaya.batch', 'I') ? '<button class="btn btn--primary" data-new><svg class="icon"><use href="#i-plus"/></svg>Buat batch</button>' : ''}</div>
           <div class="table-wrap"><table class="table"><thead><tr><th>Kode</th><th>Nama</th><th>Status</th><th class="num">Progres</th><th class="num">Apartemen</th><th class="num">SR</th></tr></thead><tbody>${batchRows}</tbody></table></div></div>
         <div class="card col-12">
+          ${sel && sel.status !== 'selesai' && CH.auth.can('budidaya.batch', 'E') ? `<div class="section-head"><h2>${esc(sel.id)}</h2><button class="btn btn--sm" data-schedule>Ubah jadwal</button></div>` : ''}
           ${running ? `<div class="tabs" role="tablist"><button class="tab" role="tab" id="tab-apt" aria-selected="true" aria-controls="panel-apt">Apartemen</button>${CH.auth.can('budidaya.qr') ? '<button class="tab" role="tab" id="tab-qr" aria-selected="false" aria-controls="panel-qr" tabindex="-1">Cetak QR</button>' : ''}</div>
           <div id="panel-apt" role="tabpanel" aria-labelledby="tab-apt" class="tab-panel"></div><div id="panel-qr" role="tabpanel" aria-labelledby="tab-qr" class="tab-panel" hidden></div>`
             : `<div class="empty"><b>Belum ada apartemen aktif</b><span>${!sel ? 'Belum ada batch. Buat batch pertama untuk mulai budidaya.' : sel.status === 'selesai' ? 'Batch ini sudah selesai.' : 'Batch ini belum dimulai.'}</span>
@@ -213,6 +240,7 @@
         </div></div>`;
       root.querySelector('[data-new]')?.addEventListener('click', (e) => openWizard(e.currentTarget));
       root.querySelector('[data-start]')?.addEventListener('click', (e) => openStart(sel, e.currentTarget));
+      root.querySelector('[data-schedule]')?.addEventListener('click', (e) => openSchedule(sel, e.currentTarget));
       if (!running) return;
       aptTable(root.querySelector('#panel-apt'));
       let qrReady = false; // label QR dibuat server (90 per rak): muat saat tab dibuka saja

@@ -8,16 +8,51 @@ namespace App\Services\Crab;
  */
 final class BatchService extends TenantService
 {
-    public function create(string $name, int $days): array
+    public function create(string $name, int $days, ?float $seedUnitCost = null): array
     {
-        return $this->tx(function () use ($name, $days): array {
+        return $this->tx(function () use ($name, $days, $seedUnitCost): array {
             $boxes = (int) $this->db->query('SELECT count(*) AS n FROM crab_apartments WHERE company_id = ? AND site_id = ? AND enabled_flag', [$this->user['company_id'], $this->user['site_id']])->getRow()->n;
             $row   = ['batch_num' => (new DocSequenceService($this->db))->next($this->user['company_id'], 'CRB'), 'batch_name' => $name,
-                'warehouse_id'    => $this->warehouse(), 'apartment_target' => max(1, $boxes), 'duration_days' => $days];
+                'warehouse_id'    => $this->warehouse(), 'apartment_target' => max(1, $boxes), 'duration_days' => $days,
+                'seed_unit_cost'  => $seedUnitCost];
             $this->db->table('crab_batch_headers_all')->insert($this->row($row));
             $this->audit('crab_batch_headers_all', $this->db->insertID(), 'INSERT', null, $row);
 
             return ['batch' => $row['batch_num']];
+        });
+    }
+
+    /**
+     * F-15: ubah durasi, jam pakan, hari cek air, harga bibit per ekor selama batch belum ditutup. Siklus yang sudah ditebar
+     * tidak diubah; tugas mulai besok yang belum disentuh dibuat ulang dengan jadwal baru.
+     */
+    public function schedule(string $batchNum, int $days, ?string $feedTime, ?int $waterWeekday, ?float $seedUnitCost): array
+    {
+        return $this->tx(function () use ($batchNum, $days, $feedTime, $waterWeekday, $seedUnitCost): array {
+            $b = $this->db->query(
+                'SELECT * FROM crab_batch_headers_all WHERE company_id = ? AND site_id = ? AND batch_num = ? FOR UPDATE',
+                [$this->user['company_id'], $this->user['site_id'], $batchNum],
+            )->getRowArray() ?? throw new RuleException('BATCH_NOT_FOUND', "Batch {$batchNum} tidak ditemukan.", 404);
+            if (in_array($b['document_status'], ['CLOSED', 'CANCELLED'], true)) {
+                throw new RuleException('BATCH_CLOSED', "Batch {$batchNum} sudah ditutup.");
+            }
+            $new = ['duration_days' => $days, 'feed_time' => $feedTime, 'water_check_weekday' => $waterWeekday, 'seed_unit_cost' => $seedUnitCost];
+            $this->db->table('crab_batch_headers_all')->where('batch_header_id', $b['batch_header_id'])->update($this->touch($new));
+            $this->audit('crab_batch_headers_all', $b['batch_header_id'], 'UPDATE', array_intersect_key($b, $new), $new);
+
+            $tomorrow = date('Y-m-d', strtotime('+1 day'));
+            $dates    = array_column($this->db->query(
+                "DELETE FROM crab_task_headers h WHERE h.batch_header_id = ? AND h.due_date >= ? AND h.task_status = 'PENDING'
+                   AND NOT EXISTS (SELECT 1 FROM crab_task_lines l WHERE l.task_header_id = h.task_header_id AND l.done_at IS NOT NULL)
+                 RETURNING h.due_date::text AS d",
+                [$b['batch_header_id'], $tomorrow],
+            )->getResultArray(), 'd');
+            $tasks = new TaskService($this->user, $this->db);
+            foreach (array_unique($dates) as $d) {
+                $tasks->generate($d);
+            }
+
+            return ['batch' => $batchNum];
         });
     }
 

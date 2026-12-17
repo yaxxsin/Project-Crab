@@ -41,6 +41,7 @@ $routes->group('', ['filter' => ['auth', 'menu']], static function (RouteCollect
     $routes->post('crab/ajax/budidaya', 'Budidaya\Batch::create');
     $routes->patch('crab/ajax/budidaya/mulai', 'Budidaya\Batch::start');
     $routes->patch('crab/ajax/budidaya/karantina', 'Budidaya\Batch::quarantine');
+    $routes->patch('crab/ajax/budidaya/jadwal', 'Budidaya\Batch::schedule');
     // Budidaya › Cetak QR (tab di halaman Budidaya)
     $routes->get('crab/ajax/qr', 'Budidaya\Qr::labels');
     // Budidaya › Rak & box
@@ -101,6 +102,7 @@ $routes->group('api/mobile/crab', ['namespace' => 'App\Controllers\Api'], static
         $routes->get('changes', 'CrabMobile::changes');
         $routes->get('apartment/(:segment)', 'CrabMobile::apartment/$1');
         $routes->post('offline-sync', 'CrabSync::batch');
-        $routes->post('(stocking|transfer|weight-sample|mortality|harvest|stock-transfer|feeding|water-log|water-report)', 'CrabMobile::transaction/$1');
+        $routes->get('tasks', 'CrabMobile::tasks');
+        $routes->post('(stocking|transfer|weight-sample|mortality|harvest|stock-transfer|feeding|water-log|water-report|task-line|task-complete)', 'CrabMobile::transaction/$1');
     });
 });

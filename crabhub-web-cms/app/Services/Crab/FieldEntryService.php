@@ -156,7 +156,7 @@ final class FieldEntryService extends TenantService
     {
         return $this->tx(function () use ($rackCode, $temp, $sal, $do, $ph, $capturedAt, $offline, $batch): array {
             $batch ??= $this->activeBatch();
-            $rack  = $this->rack(strtoupper($rackCode));
+            $rack  = $this->rack($rackCode);
             $t     = json_decode($this->db->query(
                 'SELECT water_thresholds FROM hr_organization_units WHERE company_id = ? AND site_id = ?',
                 [$this->user['company_id'], $this->user['site_id']],
@@ -191,7 +191,7 @@ final class FieldEntryService extends TenantService
     public function waterReport(array $batch, string $rackCode, string $issue, ?string $note, string $capturedAt, array $offline): int
     {
         return $this->tx(function () use ($batch, $rackCode, $issue, $note, $capturedAt, $offline): int {
-            $rack = $this->rack(strtoupper($rackCode));
+            $rack = $this->rack($rackCode);
             $row  = ['batch_header_id' => $batch['batch_header_id'], 'rack_id' => $rack['rack_id'], 'issue' => $issue, 'note' => $note, 'captured_at' => $capturedAt] + self::offlineCols($offline);
             $this->db->table('crab_water_reports')->insert($this->row($row));
             $id = (int) $this->db->insertID();

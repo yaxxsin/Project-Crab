@@ -13,6 +13,12 @@ services:
         - { action: rebuild, path: Dockerfile }
     depends_on:
       db: { condition: service_healthy }
+  scheduler: # DEV ONLY: perintah crab:* sesuai jadwal LLD §7 (docker/scheduler.sh). Kode di-copy saat build: `docker compose up -d --build scheduler` setelah mengubah perintah.
+    build: .
+    volumes: ["./.env:/var/www/html/.env:ro"]
+    command: ["sh", "/var/www/html/docker/scheduler.sh"]
+    depends_on:
+      db: { condition: service_healthy }
   db:
     image: postgres:16-alpine
     environment:

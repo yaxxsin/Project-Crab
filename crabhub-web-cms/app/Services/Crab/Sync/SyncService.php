@@ -12,6 +12,8 @@ use App\Services\Crab\Sync\Handlers\HarvestHandler;
 use App\Services\Crab\Sync\Handlers\MortalityHandler;
 use App\Services\Crab\Sync\Handlers\StockingHandler;
 use App\Services\Crab\Sync\Handlers\StockTransferHandler;
+use App\Services\Crab\Sync\Handlers\TaskCompleteHandler;
+use App\Services\Crab\Sync\Handlers\TaskLineHandler;
 use App\Services\Crab\Sync\Handlers\TransferHandler;
 use App\Services\Crab\Sync\Handlers\WaterLogHandler;
 use App\Services\Crab\Sync\Handlers\WaterReportHandler;
@@ -47,6 +49,8 @@ final class SyncService
         'feeding'        => FeedingHandler::class,
         'water_log'      => WaterLogHandler::class,
         'water_report'   => WaterReportHandler::class,
+        'task_line'      => TaskLineHandler::class,
+        'task_complete'  => TaskCompleteHandler::class,
     ];
 
     /** Hak menu mobile per jenis (fnd_resp_role). */

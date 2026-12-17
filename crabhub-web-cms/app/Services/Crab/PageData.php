@@ -63,9 +63,12 @@ final class PageData
             },
             'totalDays'  => (int) $b['duration_days'],
             'apartments' => (int) $b['apartments'],
+            'feedTime'     => $b['feed_time'] === null ? null : substr($b['feed_time'], 0, 5),
+            'waterWeekday' => $b['water_check_weekday'] === null ? null : (int) $b['water_check_weekday'],
+            'seedCost'     => $b['seed_unit_cost'] === null ? null : (float) $b['seed_unit_cost'],
             'sr'         => (int) $b['stocked'] > 0 ? round(100 * ((int) $b['stocked'] - (int) $b['dead']) / (int) $b['stocked'], 1) : null,
         ], $this->db->query(
-            "SELECT b.batch_header_id, b.batch_num, b.batch_name, b.document_status, b.duration_days,
+            "SELECT b.batch_header_id, b.batch_num, b.batch_name, b.document_status, b.duration_days, b.feed_time, b.water_check_weekday, b.seed_unit_cost,
                     CURRENT_DATE - b.start_date + 1 AS day,
                     CASE WHEN b.document_status = 'DRAFT' THEN b.apartment_target ELSE b.apartment_count END AS apartments,
                     count(c.cycle_id) FILTER (WHERE c.cycle_status <> 'CANCELLED') AS stocked,
