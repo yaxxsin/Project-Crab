@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers\Api;
 
 use App\Services\Crab\MobileData;
+use App\Services\Crab\Sync\SyncService;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
@@ -15,6 +16,7 @@ use CodeIgniter\HTTP\ResponseInterface;
  *   GET  /api/mobile/crab/bootstrap       snapshot offline + sync_cursor
  *   GET  /api/mobile/crab/changes?since=  delta sejak cursor
  *   GET  /api/mobile/crab/apartment/{code} detail box hasil pindai
+ *   POST /api/mobile/crab/{jenis}         satu transaksi (stocking, feeding, …): body = satu item offline-sync tanpa endpoint
  */
 class CrabMobile extends ApiController
 {
@@ -75,5 +77,20 @@ class CrabMobile extends ApiController
     public function apartment(string $code): ResponseInterface
     {
         return $this->run(fn () => (new MobileData($this->user()))->apartment(rawurldecode($code)));
+    }
+
+    /**
+     * Endpoint transaksi tunggal: jalur yang sama dengan offline-sync (satu item).
+     * POSTED/DUPLICATE 200; CONFLICT 409 (tersimpan untuk ditinjau); RETRY_LATER 409; FAILED = status aturan yang menolak.
+     */
+    public function transaction(string $segment): ResponseInterface
+    {
+        $item = ['endpoint' => '/api/mobile/crab/' . $segment] + $this->body();
+        $r    = (new SyncService($this->user()))->process([$item], $this->request->getHeaderLine('X-Device-Time') ?: null)['results'][0];
+        $data = ['client_reference_id' => $r['client_reference_id'], 'sync_status' => $r['sync_status'], 'target_id' => $r['target_id']];
+
+        return in_array($r['sync_status'], ['POSTED', 'DUPLICATE'], true)
+            ? $this->ok($data, $r['sync_status'] === 'POSTED' ? 'Tersimpan.' : 'Sudah tersimpan sebelumnya.')
+            : $this->fail($r['http'], $r['error_code'] ?? $r['sync_status'], $r['message'] ?? '', $data);
     }
 }
