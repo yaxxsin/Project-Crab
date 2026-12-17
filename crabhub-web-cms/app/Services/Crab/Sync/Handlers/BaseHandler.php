@@ -78,4 +78,30 @@ abstract class BaseHandler implements Handler
 
         return is_int($v) || (is_string($v) && ctype_digit($v)) ? (int) $v : self::invalid($field, "{$field} harus id angka.");
     }
+
+    /**
+     * Batch ditutup: entri dengan tanggal ≤ close_date → LATE (atau CONFLICT bila memindah stok/populasi); sesudahnya FAILED.
+     *
+     * @return string sync_flag untuk baris tujuan
+     */
+    protected static function closedFlag(array $batch, string $capturedAt, bool $movesStock, string $flag): string
+    {
+        if (! in_array($batch['document_status'], ['CLOSED', 'CANCELLED'], true)) {
+            return $flag;
+        }
+        if ($batch['close_date'] !== null && substr($capturedAt, 0, 10) <= $batch['close_date']) {
+            return $movesStock ? throw new RuleException('BATCH_CLOSED', "Batch {$batch['batch_num']} sudah ditutup; entri menunggu ditinjau pemilik.") : 'LATE';
+        }
+
+        throw new RuleException('BATCH_CLOSED', "Batch {$batch['batch_num']} sudah ditutup.", 422);
+    }
+
+    /** Batch berjalan di tambak user (ACTIVE/HARVESTING atau ditutup; aturan ditutup lewat closedFlag), dikunci. */
+    protected function batch(int $id): array
+    {
+        return $this->db->query(
+            "SELECT * FROM crab_batch_headers_all WHERE batch_header_id = ? AND company_id = ? AND site_id = ? AND document_status <> 'DRAFT' FOR UPDATE",
+            [$id, $this->user['company_id'], $this->user['site_id']],
+        )->getRowArray() ?? throw new RuleException('BATCH_NOT_FOUND', 'Batch tidak ditemukan.', 404);
+    }
 }

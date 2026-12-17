@@ -6,9 +6,11 @@ namespace App\Services\Crab\Sync;
 
 use App\Libraries\MenuAccess;
 use App\Services\Crab\RuleException;
+use App\Services\Crab\Sync\Handlers\FeedingHandler;
 use App\Services\Crab\Sync\Handlers\HarvestHandler;
 use App\Services\Crab\Sync\Handlers\MortalityHandler;
 use App\Services\Crab\Sync\Handlers\StockingHandler;
+use App\Services\Crab\Sync\Handlers\StockTransferHandler;
 use App\Services\Crab\Sync\Handlers\TransferHandler;
 use App\Services\Crab\Sync\Handlers\WeightSampleHandler;
 use CodeIgniter\Database\BaseConnection;
@@ -37,7 +39,9 @@ final class SyncService
         'transfer'      => TransferHandler::class,
         'weight_sample' => WeightSampleHandler::class,
         'mortality'     => MortalityHandler::class,
-        'harvest'       => HarvestHandler::class,
+        'harvest'        => HarvestHandler::class,
+        'stock_transfer' => StockTransferHandler::class,
+        'feeding'        => FeedingHandler::class,
     ];
 
     /** Hak menu mobile per jenis (fnd_resp_role). */
@@ -179,6 +183,10 @@ final class SyncService
     /** Batalkan tulisan item. Galat DB di CI4 sudah membatalkan semua tingkat transaksi; selain itu kembali ke savepoint. */
     private function undo(int $depth): void
     {
+        // Service bersarang (StockService transStart) bisa meninggalkan tingkat yang belum ditutup: turunkan sampai tingkat item.
+        while ($this->db->transDepth > $depth + 1) {
+            $this->db->transRollback();
+        }
         if ($this->db->transDepth > $depth) {
             $this->db->query('ROLLBACK TO SAVEPOINT sync_item');
             $this->db->resetTransStatus();
