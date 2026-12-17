@@ -3,3 +3,9 @@
 .agents/
 skills-lock.json
 AGENT.md
+
+# Bukan kode (lokal saja)
+design/
+docs/
+prd.md
+*.zip
