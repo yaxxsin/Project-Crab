@@ -11,45 +11,62 @@ final class FieldEntryService extends TenantService
 {
     public const CAUSES = ['Molting gagal', 'Kualitas air', 'Penyakit', 'Kanibalisme', 'Tidak diketahui', 'Lainnya'];
 
-    public function stock(string $code, float $weightG, float $cost, string $date): array
+    /**
+     * Tebar ke box kosong produksi (F-14). Web: $capturedAt = tanggal form, $cost dari form. Mobile: $capturedAt = waktu HP,
+     * $cost null → harga bibit batch (spec §5.9; belum diisi → 0), $offline = client_reference_id, device_id, sync_flag,
+     * seed_grade, seed_source, qr_scanned, batch_header_id (dicocokkan). Batch = batch berjalan yang memuat box.
+     *
+     * @return array{apt: string, cycle_id: int, stocking_id: int}
+     */
+    public function stock(string $code, float $weightG, ?float $cost, string $capturedAt, array $offline = []): array
     {
-        return $this->tx(function () use ($code, $weightG, $cost, $date): array {
-            $batch = $this->activeBatch();
-            $a     = $this->apartment($code);
+        return $this->tx(function () use ($code, $weightG, $cost, $capturedAt, $offline): array {
+            $a = $this->apartment($code);
             if ($a['is_quarantine'] === 't') {
                 throw new RuleException('QUARANTINE_BOX', 'Box karantina tidak dipakai untuk tebar.', 422);
             }
             if ($a['cycle'] !== null) {
                 throw new RuleException('APARTMENT_OCCUPIED', "Box {$a['apartment_code']} sudah terisi.");
             }
-            if ($this->db->table('crab_batch_apartments')->where(['batch_header_id' => $batch['batch_header_id'], 'apartment_id' => $a['apartment_id']])->countAllResults() === 0) {
-                throw new RuleException('NOT_IN_BATCH', "Box {$a['apartment_code']} bukan bagian batch berjalan.");
+            $batch = $this->db->query(
+                "SELECT b.* FROM crab_batch_headers_all b JOIN crab_batch_apartments ba USING (batch_header_id)
+                 WHERE ba.apartment_id = ? AND b.company_id = ? AND b.site_id = ? AND b.document_status IN ('ACTIVE', 'HARVESTING')
+                 ORDER BY b.start_date DESC LIMIT 1 FOR UPDATE OF b",
+                [$a['apartment_id'], $this->user['company_id'], $this->user['site_id']],
+            )->getRowArray();
+            if ($batch === null || (isset($offline['batch_header_id']) && (int) $offline['batch_header_id'] !== (int) $batch['batch_header_id'])) {
+                throw new RuleException('NOT_IN_BATCH', "Box {$a['apartment_code']} bukan bagian batch berjalan.", 422);
             }
-            if ($date < $batch['start_date']) {
+            $at = strlen($capturedAt) === 10 ? $this->at($capturedAt) : $capturedAt;
+            if (substr($at, 0, 10) < $batch['start_date']) {
                 throw new RuleException('DATE_BEFORE_BATCH', 'Tanggal tebar sebelum batch dimulai.', 422);
             }
             $seed = $this->db->query(
                 "SELECT item_id FROM mtl_items_all WHERE company_id = ? AND item_category = 'SEED' AND enabled_flag ORDER BY item_id LIMIT 1",
                 [$this->user['company_id']],
             )->getRow()->item_id ?? throw new RuleException('NO_SEED_ITEM', 'Item bibit belum ada di master item.');
-            $at = $this->at($date);
+            $ref = $offline['client_reference_id'] ?? null;
 
-            $this->db->table('crab_cycles')->insert($this->row([
+            $this->db->table('crab_cycles')->insert($this->row(array_filter([
                 'batch_header_id' => $batch['batch_header_id'], 'apartment_id' => $a['apartment_id'], 'start_at' => $at,
-                'duration_days'   => $batch['duration_days'], 'expected_harvest_date' => date('Y-m-d', strtotime("{$date} +{$batch['duration_days']} days")),
-            ]));
+                'duration_days'   => $batch['duration_days'], 'expected_harvest_date' => date('Y-m-d', strtotime(substr($at, 0, 10) . " +{$batch['duration_days']} days")),
+                'client_reference_id' => $ref,
+            ], static fn ($v): bool => $v !== null)));
             $cycleId = (int) $this->db->insertID();
             $row     = [
                 'stocking_num'    => (new DocSequenceService($this->db))->next($this->user['company_id'], 'TBR', date: $at),
                 'cycle_id'        => $cycleId, 'apartment_id' => $a['apartment_id'], 'batch_header_id' => $batch['batch_header_id'], 'item_id' => $seed,
-                'initial_weight_g' => $weightG, 'seed_unit_cost' => $cost, 'posted_by' => $this->user['user_id'], 'captured_at' => $at,
-                'client_reference_id' => $this->db->table('crab_cycles')->select('client_reference_id')->where('cycle_id', $cycleId)->get()->getRow()->client_reference_id,
+                'initial_weight_g' => $weightG, 'seed_unit_cost' => $cost ?? (float) ($batch['seed_unit_cost'] ?? 0), 'posted_by' => $this->user['user_id'], 'captured_at' => $at,
+                'client_reference_id' => $ref ?? $this->db->table('crab_cycles')->select('client_reference_id')->where('cycle_id', $cycleId)->get()->getRow()->client_reference_id,
+                'seed_grade' => $offline['seed_grade'] ?? null, 'seed_source' => $offline['seed_source'] ?? null, 'qr_scanned' => $offline['qr_scanned'] ?? false,
+                'device_id' => $offline['device_id'] ?? null, 'sync_flag' => $offline['sync_flag'] ?? 'OK',
             ];
             $this->db->table('crab_stockings')->insert($this->row($row));
-            $this->audit('crab_stockings', $this->db->insertID(), 'INSERT', null, $row);
+            $stockingId = (int) $this->db->insertID();
+            $this->audit('crab_stockings', $stockingId, 'INSERT', null, $row);
             $this->db->table('crab_apartments')->where('apartment_id', $a['apartment_id'])->update($this->touch(['apartment_status' => 'OCCUPIED']));
 
-            return ['apt' => $a['apartment_code']];
+            return ['apt' => $a['apartment_code'], 'cycle_id' => $cycleId, 'stocking_id' => $stockingId];
         });
     }
 
