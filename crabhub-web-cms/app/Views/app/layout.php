@@ -90,7 +90,7 @@ $subpages = array_map(static fn (array $tabs): array => array_filter($tabs, $can
   <div id="toast" role="status" aria-live="polite"></div>
 
   <?php $js = static fn ($v): string => json_encode($v, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); // aman di dalam <script> ?>
-  <script>window.CH = { baseUrl: <?= $js(rtrim(base_url(), '/')) ?>, user: <?= $js(['id' => $user['user_id'], 'role' => $user['role'], 'name' => $user['name'], 'rights' => \App\Libraries\MenuAccess::rights($user['role'])]) ?>, quarantineRatio: <?= $js($user['quarantineRatio']) ?>, pages: {}, ui: {} };</script>
+  <script {csp-script-nonce}>window.CH = { baseUrl: <?= $js(rtrim(base_url(), '/')) ?>, user: <?= $js(['id' => $user['user_id'], 'role' => $user['role'], 'name' => $user['name'], 'rights' => \App\Libraries\MenuAccess::rights($user['role'])]) ?>, quarantineRatio: <?= $js($user['quarantineRatio']) ?>, pages: {}, ui: {} };</script>
   <script src="<?= asset('assets/crab/js/core.js') ?>"></script>
   <script src="<?= asset('assets/crab/js/charts.js') ?>"></script>
   <script src="<?= asset('assets/crab/js/data.js') ?>"></script>

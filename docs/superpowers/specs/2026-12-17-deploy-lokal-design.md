@@ -1,6 +1,6 @@
 # Desain — Uji setup produksi di Docker lokal (HTTP)
 
-Tanggal: 17-12-2026 · Status: menunggu persetujuan
+Tanggal: 17-12-2026 · Status: disetujui & diterapkan (17-12-2026; nginx lokal di port 8088 karena 80 terpakai)
 
 ## Tujuan & alasan
 Web CMS Fase 1 sudah selesai, tapi baru jalan dengan setup dev. Sebelum ada VPS dan domain, setup **produksi**
