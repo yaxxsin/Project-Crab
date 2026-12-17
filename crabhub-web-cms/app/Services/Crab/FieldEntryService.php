@@ -146,11 +146,17 @@ final class FieldEntryService extends TenantService
     }
 
     /** @return array{rack: string, outOfRange: bool} */
-    public function water(string $rackCode, float $temp, float $sal, float $do, float $ph): array
+    /**
+     * Cek air mingguan per rak (F-19). Web: waktu sekarang. Mobile: $capturedAt + $offline; minggu ISO dari captured_at.
+     * Di luar ambang tambak → is_out_of_range, saran tindakan, notifikasi owner & manajer.
+     *
+     * @return array{rack: string, outOfRange: bool, id: int}
+     */
+    public function water(string $rackCode, float $temp, float $sal, float $do, ?float $ph, ?string $capturedAt = null, array $offline = [], ?array $batch = null): array
     {
-        return $this->tx(function () use ($rackCode, $temp, $sal, $do, $ph): array {
-            $batch = $this->activeBatch();
-            $rack  = $this->rack($rackCode);
+        return $this->tx(function () use ($rackCode, $temp, $sal, $do, $ph, $capturedAt, $offline, $batch): array {
+            $batch ??= $this->activeBatch();
+            $rack  = $this->rack(strtoupper($rackCode));
             $t     = json_decode($this->db->query(
                 'SELECT water_thresholds FROM hr_organization_units WHERE company_id = ? AND site_id = ?',
                 [$this->user['company_id'], $this->user['site_id']],
@@ -160,20 +166,39 @@ final class FieldEntryService extends TenantService
                 'salinitas' => $sal < $t['salMin'] || $sal > $t['salMax'],
                 'DO'        => $do < $t['doMin'],
             ]));
-            $now  = date('Y-m-d H:i:s');
-            $week = date('o-\WW');
+            $now  = $capturedAt ?? date('Y-m-d H:i:s');
+            $week = date('o-\WW', strtotime($now));
             if ($this->db->table('crab_water_quality_logs')->where(['batch_header_id' => $batch['batch_header_id'], 'rack_id' => $rack['rack_id'], 'iso_week' => $week])->countAllResults() > 0) {
-                throw new RuleException('WATER_CHECK_EXISTS', "Cek air Rak {$rackCode} minggu ini sudah dicatat.");
+                throw new RuleException('WATER_CHECK_EXISTS', "Cek air Rak {$rack['rack_code']} minggu ini sudah dicatat.");
             }
             $row = [
                 'batch_header_id' => $batch['batch_header_id'], 'rack_id' => $rack['rack_id'], 'temperature_c' => $temp, 'salinity_ppt' => $sal,
                 'dissolved_oxygen' => $do, 'ph' => $ph, 'is_out_of_range' => $issues !== [], 'iso_week' => $week, 'captured_at' => $now,
                 'action_advice'   => $issues === [] ? null : 'Di luar ambang: ' . implode(', ', $issues) . '. Periksa aerasi dan sirkulasi air, lalu cek ulang dalam 2 jam.',
-            ];
+            ] + self::offlineCols($offline);
             $this->db->table('crab_water_quality_logs')->insert($this->row($row));
-            $this->audit('crab_water_quality_logs', $this->db->insertID(), 'INSERT', null, $row);
+            $id = (int) $this->db->insertID();
+            $this->audit('crab_water_quality_logs', $id, 'INSERT', null, $row);
+            if ($issues !== []) {
+                (new NotificationService($this->user, $this->db))->notifyManagers('WATER_ALERT', "Air Rak {$rack['rack_code']} di luar ambang", $row['action_advice'], 'WATER_LOG', $id);
+            }
 
-            return ['rack' => $rackCode, 'outOfRange' => $issues !== []];
+            return ['rack' => $rack['rack_code'], 'outOfRange' => $issues !== [], 'id' => $id];
+        });
+    }
+
+    /** Laporan masalah air dari pekerja → OPEN + notifikasi owner & manajer. @return int water_report_id */
+    public function waterReport(array $batch, string $rackCode, string $issue, ?string $note, string $capturedAt, array $offline): int
+    {
+        return $this->tx(function () use ($batch, $rackCode, $issue, $note, $capturedAt, $offline): int {
+            $rack = $this->rack(strtoupper($rackCode));
+            $row  = ['batch_header_id' => $batch['batch_header_id'], 'rack_id' => $rack['rack_id'], 'issue' => $issue, 'note' => $note, 'captured_at' => $capturedAt] + self::offlineCols($offline);
+            $this->db->table('crab_water_reports')->insert($this->row($row));
+            $id = (int) $this->db->insertID();
+            $this->audit('crab_water_reports', $id, 'INSERT', null, $row);
+            (new NotificationService($this->user, $this->db))->notifyManagers('WATER_ALERT', "Laporan air Rak {$rack['rack_code']}", $note === null ? $issue : "{$issue} · {$note}", 'WATER_REPORT', $id);
+
+            return $id;
         });
     }
 
