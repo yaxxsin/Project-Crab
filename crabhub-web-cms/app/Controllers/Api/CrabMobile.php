@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Api;
 
+use App\Services\Crab\MobileData;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
@@ -11,6 +12,9 @@ use CodeIgniter\HTTP\ResponseInterface;
  *
  *   GET  /api/mobile/crab/legal-context   tambak & gudang pengguna
  *   POST /api/mobile/crab/device          registrasi perangkat + token FCM
+ *   GET  /api/mobile/crab/bootstrap       snapshot offline + sync_cursor
+ *   GET  /api/mobile/crab/changes?since=  delta sejak cursor
+ *   GET  /api/mobile/crab/apartment/{code} detail box hasil pindai
  */
 class CrabMobile extends ApiController
 {
@@ -50,5 +54,26 @@ class CrabMobile extends ApiController
         );
 
         return $this->ok(['device_id' => $u['device_id']], 'Perangkat terdaftar.');
+    }
+
+    public function bootstrap(): ResponseInterface
+    {
+        return $this->run(fn () => (new MobileData($this->user()))->snapshot());
+    }
+
+    public function changes(): ResponseInterface
+    {
+        $since = (string) $this->request->getGet('since');
+        $d     = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $since);
+        if ($d === false || $d->format('Y-m-d H:i:s') !== $since) {
+            return $this->fail(422, 'VALIDATION', 'Parameter since wajib berformat YYYY-MM-DD HH:MM:SS (sync_cursor terakhir).');
+        }
+
+        return $this->run(fn () => (new MobileData($this->user()))->snapshot($since));
+    }
+
+    public function apartment(string $code): ResponseInterface
+    {
+        return $this->run(fn () => (new MobileData($this->user()))->apartment(rawurldecode($code)));
     }
 }
