@@ -6,7 +6,11 @@ namespace App\Services\Crab\Sync;
 
 use App\Libraries\MenuAccess;
 use App\Services\Crab\RuleException;
+use App\Services\Crab\Sync\Handlers\HarvestHandler;
+use App\Services\Crab\Sync\Handlers\MortalityHandler;
 use App\Services\Crab\Sync\Handlers\StockingHandler;
+use App\Services\Crab\Sync\Handlers\TransferHandler;
+use App\Services\Crab\Sync\Handlers\WeightSampleHandler;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use DateTimeImmutable;
@@ -29,7 +33,11 @@ final class SyncService
 
     /** @var array<string, class-string<Handlers\Handler>> */
     public const HANDLERS = [
-        'stocking' => StockingHandler::class,
+        'stocking'      => StockingHandler::class,
+        'transfer'      => TransferHandler::class,
+        'weight_sample' => WeightSampleHandler::class,
+        'mortality'     => MortalityHandler::class,
+        'harvest'       => HarvestHandler::class,
     ];
 
     /** Hak menu mobile per jenis (fnd_resp_role). */
