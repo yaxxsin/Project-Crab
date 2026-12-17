@@ -108,4 +108,39 @@ final class SchedulerTest extends CIUnitTestCase
             pg_close($other);
         }
     }
+
+    public function testReminderOncePerTaskPerDay(): void
+    {
+        command('crab:generate-tasks --days 1');
+        $this->db->query("UPDATE crab_device_registrations SET fcm_token = NULL");
+        $this->db->table('crab_device_registrations')->insert(['company_id' => DevSeeder::COMPANY, 'site_id' => DevSeeder::SITE, 'device_id' => 'DEV-RUDI', 'user_id' => 'RUDI', 'fcm_token' => 'tok-rudi']);
+        command('crab:task-reminder --time 23:00');
+        $first = (int) $this->scalar("SELECT count(*) FROM crab_notifications WHERE notif_type = 'TASK_REMINDER'");
+        command('crab:task-reminder --time 23:10');
+        $tasks   = (int) $this->scalar("SELECT count(*) FROM crab_task_headers WHERE due_date = CURRENT_DATE AND task_status = 'PENDING'");
+        $workers = (int) $this->scalar("SELECT count(*) FROM fnd_resp_groups g JOIN fnd_user_org o USING (user_id) WHERE g.responsibility_id = 'CRAB_WORKER' AND g.end_date IS NULL AND o.site_id = ?", [DevSeeder::SITE]);
+        $this->assertSame($tasks * $workers, $first);
+        $this->assertSame($first, (int) $this->scalar("SELECT count(*) FROM crab_notifications WHERE notif_type = 'TASK_REMINDER'"));
+        $this->assertSame(['SENT'], array_column($this->db->query("SELECT DISTINCT push_status FROM crab_notifications WHERE notif_type = 'TASK_REMINDER' AND user_id = 'RUDI'")->getResultArray(), 'push_status'));
+        $this->assertSame(['SKIPPED'], array_column($this->db->query("SELECT DISTINCT push_status FROM crab_notifications WHERE notif_type = 'TASK_REMINDER' AND user_id = 'SITI'")->getResultArray(), 'push_status'), 'tanpa token FCM');
+        $this->assertSame(0, (int) $this->scalar("SELECT count(*) FROM crab_notifications WHERE notif_type = 'TASK_REMINDER' AND user_id IN ('HENDRA', 'NADIA')"));
+    }
+
+    public function testReminderNotBeforeDuePlus30(): void
+    {
+        command('crab:generate-tasks --days 1');
+        command('crab:task-reminder --time 00:30');
+        $this->assertSame(0, (int) $this->scalar("SELECT count(*) FROM crab_notifications WHERE notif_type = 'TASK_REMINDER'"));
+    }
+
+    public function testAlertLowVirtualStockOncePerDay(): void
+    {
+        $vwh  = $this->scalar("SELECT virtual_warehouse_id FROM crab_batch_headers_all WHERE document_status = 'ACTIVE'");
+        $item = (int) $this->scalar("SELECT t.item_id FROM mtl_inventory_transactions t WHERE t.warehouse_id = ? AND t.transaction_type = 'CRAB_FEED_USAGE' AND t.transaction_date >= CURRENT_DATE - 7 GROUP BY t.item_id ORDER BY t.item_id LIMIT 1", [$vwh]);
+        $this->db->query('UPDATE mtl_onhand_quantities SET onhand_qty = 0.001 WHERE warehouse_id = ? AND item_id = ?', [$vwh, $item]);
+        command('crab:alert-refresh');
+        command('crab:alert-refresh');
+        $this->assertSame(['HENDRA', 'NADIA'], array_column($this->db->query("SELECT user_id FROM crab_notifications WHERE notif_type = 'SYSTEM' AND ref_doc_type = 'ITEM' AND ref_doc_id = ? ORDER BY user_id", [$item])->getResultArray(), 'user_id'));
+        $this->assertSame('Stok pakan batch menipis', $this->scalar("SELECT DISTINCT title FROM crab_notifications WHERE notif_type = 'SYSTEM' AND ref_doc_id = ?", [$item]));
+    }
 }

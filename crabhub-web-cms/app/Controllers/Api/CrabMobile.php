@@ -89,6 +89,14 @@ class CrabMobile extends ApiController
         });
     }
 
+    /** GET history?page=1&per_page=50 (maks 200): status entri yang pernah dikirim user ini. */
+    public function history(): ResponseInterface
+    {
+        $int  = fn (string $k, int $def): int => ctype_digit((string) $this->request->getGet($k)) ? max(1, (int) $this->request->getGet($k)) : $def;
+
+        return $this->run(fn () => (new MobileData($this->user()))->history($int('page', 1), min(200, $int('per_page', 50))));
+    }
+
     public function apartment(string $code): ResponseInterface
     {
         return $this->run(fn () => (new MobileData($this->user()))->apartment(rawurldecode($code)));

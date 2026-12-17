@@ -17,6 +17,8 @@ run crab:generate-tasks # saat start: tugas hari ini s.d. +3 (aman diulang)
 i=0
 while true; do
   [ $((i % 10)) -eq 0 ] && run crab:evidence-gdrive # tiap 10 menit
+  [ $((i % 15)) -eq 0 ] && run crab:task-reminder   # tiap 15 menit
+  [ $((i % 60)) -eq 0 ] && run crab:alert-refresh   # tiap jam
   i=$((i + 1))
   once 00:05 crab:generate-tasks
   once 00:10 crab:ready-harvest
