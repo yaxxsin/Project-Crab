@@ -35,12 +35,92 @@ final class PageData
     public function has(string $key): bool
     {
         return in_array($key, ['batches', 'apartments', 'alerts', 'tasksToday', 'feedStock', 'farm', 'workers', 'racks',
-            'stockAdjustments', 'manualEntries', 'responsibilities', 'menus', 'thresholds', 'purchases', 'lastBoxNo', 'weightTrend'], true);
+            'stockAdjustments', 'manualEntries', 'responsibilities', 'menus', 'thresholds', 'purchases', 'lastBoxNo', 'weightTrend',
+            'conflicts', 'evidences', 'waterReports', 'harvestDrafts'], true);
     }
 
     public function get(string $key): mixed
     {
         return $this->{$key}();
+    }
+
+    /** Entri HP berstatus CONFLICT yang belum diputuskan (Catatan › Perlu ditinjau). */
+    public function conflicts(): array
+    {
+        return array_map(static fn (array $r): array => ['id' => (int) $r['sync_log_id'], 'client_reference_id' => $r['client_reference_id'],
+            'kind' => \App\Services\Crab\Sync\SyncService::kind($r['endpoint']), 'error_code' => $r['error_code'], 'message' => $r['message'],
+            'captured_at' => $r['captured_at'], 'worker' => $r['user_name'] ?? $r['user_id'], 'payload' => json_decode($r['payload'], true)],
+        $this->db->query(
+            "SELECT l.sync_log_id, l.client_reference_id, l.endpoint, l.error_code, l.message, l.captured_at, l.user_id, l.payload, u.user_name
+             FROM crab_sync_logs l LEFT JOIN fnd_user u USING (user_id)
+             WHERE l.company_id = ? AND l.site_id = ? AND l.sync_status = 'CONFLICT' AND l.resolution IS NULL ORDER BY l.sync_log_id LIMIT 200",
+            [$this->companyId, $this->siteId],
+        )->getResultArray());
+    }
+
+    /** Jumlah untuk badge sidebar Catatan. */
+    public function pendingReviews(): int
+    {
+        return (int) $this->db->query(
+            "SELECT count(*) AS n FROM crab_sync_logs WHERE company_id = ? AND site_id = ? AND sync_status = 'CONFLICT' AND resolution IS NULL",
+            [$this->companyId, $this->siteId],
+        )->getRow()->n;
+    }
+
+    /** Foto bukti terbaru (300): filter tanggal/pekerja/rak/tugas di layar; gambar lewat crab/evidence/{id}/view. */
+    public function evidences(): array
+    {
+        return array_map(static fn (array $r): array => ['id' => (int) $r['evidence_id'], 'source' => $r['source_doc_type'], 'sourceId' => $r['source_doc_id'] === null ? null : (int) $r['source_doc_id'],
+            'task' => $r['task'], 'rack' => $r['rack'], 'worker' => $r['user_name'] ?? $r['created_by'], 'capturedAt' => $r['captured_at'],
+            'status' => $r['upload_status'], 'archive' => $r['gdrive_status'], 'hasFile' => $r['local_path'] !== null || $r['gdrive_url'] !== null],
+        $this->db->query(
+            "SELECT e.evidence_id, e.source_doc_type, e.source_doc_id, e.captured_at, e.upload_status, e.gdrive_status, e.local_path, e.gdrive_url, e.created_by, u.user_name,
+                    t.title AS task, COALESCE(rm.rack_code, rw.rack_code) AS rack
+             FROM crab_evidences e LEFT JOIN fnd_user u ON u.user_id = e.created_by
+             LEFT JOIN crab_task_headers th ON e.source_doc_type = 'TASK' AND th.task_header_id = e.source_doc_id
+             LEFT JOIN crab_task_templates t ON t.template_id = th.template_id
+             LEFT JOIN crab_mortalities m ON e.source_doc_type = 'MORTALITY' AND m.mortality_id = e.source_doc_id
+             LEFT JOIN crab_apartments am ON am.apartment_id = m.apartment_id LEFT JOIN crab_racks rm ON rm.rack_id = am.rack_id
+             LEFT JOIN crab_water_reports w ON e.source_doc_type = 'WATER_REPORT' AND w.water_report_id = e.source_doc_id
+             LEFT JOIN crab_racks rw ON rw.rack_id = w.rack_id
+             WHERE e.company_id = ? AND e.site_id = ? ORDER BY e.captured_at DESC LIMIT 300",
+            [$this->companyId, $this->siteId],
+        )->getResultArray());
+    }
+
+    /** Laporan masalah air yang belum selesai, terbaru dulu. */
+    public function waterReports(): array
+    {
+        return array_map(static fn (array $r): array => ['id' => (int) $r['water_report_id'], 'rack' => $r['rack_code'], 'issue' => $r['issue'], 'note' => $r['note'],
+            'status' => $r['report_status'], 'capturedAt' => $r['captured_at'], 'worker' => $r['user_name'] ?? $r['created_by']],
+        $this->db->query(
+            "SELECT w.water_report_id, r.rack_code, w.issue, w.note, w.report_status, w.captured_at, w.created_by, u.user_name
+             FROM crab_water_reports w JOIN crab_racks r USING (rack_id) LEFT JOIN fnd_user u ON u.user_id = w.created_by
+             WHERE w.company_id = ? AND w.site_id = ? AND w.report_status <> 'RESOLVED' ORDER BY w.captured_at DESC LIMIT 100",
+            [$this->companyId, $this->siteId],
+        )->getResultArray());
+    }
+
+    /** Panen dari HP yang belum diposting, dengan ringkasan per grade. */
+    public function harvestDrafts(): array
+    {
+        $rows = $this->db->query(
+            "SELECT h.harvest_header_id, h.harvest_num, h.harvest_date, b.batch_num, l.grade_code, count(*) AS qty, round(sum(l.weight_g) / 1000, 3) AS kg
+             FROM crab_harvest_headers h JOIN crab_batch_headers_all b USING (batch_header_id) JOIN crab_harvest_lines l USING (harvest_header_id)
+             WHERE h.company_id = ? AND h.site_id = ? AND h.document_status = 'DRAFT'
+             GROUP BY h.harvest_header_id, b.batch_num, l.grade_code ORDER BY h.harvest_date, h.harvest_header_id, l.grade_code",
+            [$this->companyId, $this->siteId],
+        )->getResultArray();
+        $out = [];
+        foreach ($rows as $r) {
+            $id        = (int) $r['harvest_header_id'];
+            $out[$id] ??= ['id' => $id, 'number' => $r['harvest_num'], 'date' => $r['harvest_date'], 'batch' => $r['batch_num'], 'qty' => 0, 'kg' => 0.0, 'grades' => []];
+            $out[$id]['qty'] += (int) $r['qty'];
+            $out[$id]['kg']  = round($out[$id]['kg'] + (float) $r['kg'], 3);
+            $out[$id]['grades'][] = ['grade' => $r['grade_code'], 'qty' => (int) $r['qty'], 'kg' => (float) $r['kg']];
+        }
+
+        return array_values($out);
     }
 
     /** Batch berjalan dulu (pilihan awal topbar), lalu terbaru. */

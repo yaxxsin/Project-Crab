@@ -209,4 +209,20 @@ final class PageDataTest extends CIUnitTestCase
         $this->assertNotContains('CRB/26900001', array_column($mine->batches(), 'id'));
         $this->assertNotContains('Pemilik Dua', array_merge(...array_column($mine->responsibilities(), 'users')));
     }
+
+    public function testCatatanKeysFromDatabase(): void
+    {
+        $this->db->table('crab_sync_logs')->insert(['company_id' => DevSeeder::COMPANY, 'site_id' => DevSeeder::SITE, 'client_reference_id' => 'pd-c1', 'user_id' => 'RUDI',
+            'endpoint' => '/api/mobile/crab/stocking', 'schema_version' => 1, 'payload' => '{"apartment_code":"A-001"}', 'captured_at' => date('Y-m-d H:i:s'),
+            'sync_status' => 'CONFLICT', 'error_code' => 'APARTMENT_OCCUPIED', 'message' => 'Box A-001 sudah terisi.']);
+        $d = $this->data();
+        foreach (['conflicts', 'evidences', 'waterReports', 'harvestDrafts', 'batches'] as $k) {
+            $this->assertTrue($d->has($k), $k);
+        }
+        $c = $d->get('conflicts')[0];
+        $this->assertSame(['pd-c1', 'stocking', 'APARTMENT_OCCUPIED', 'Rudi'], [$c['client_reference_id'], $c['kind'], $c['error_code'], strtok($c['worker'], ' ')]);
+        $this->assertSame(['apartment_code' => 'A-001'], $c['payload']);
+        $this->assertSame([], $this->data(null, 'LAIN')->get('conflicts'), 'isolasi tambak');
+        $this->assertSame(1, $d->pendingReviews());
+    }
 }

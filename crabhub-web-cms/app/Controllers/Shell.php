@@ -14,8 +14,7 @@ class Shell extends CrabController
     {
         $data = $this->pageData();
 
-        // pendingReviews tetap 0 sampai sinkron aplikasi lapangan ada (plan mobile).
-        return $this->response->setJSON(['batches' => $data->batches(), 'alerts' => $data->alerts(), 'pendingReviews' => 0]);
+        return $this->response->setJSON(['batches' => $data->batches(), 'alerts' => $data->alerts(), 'pendingReviews' => $data->pendingReviews()]);
     }
 
     public function search()

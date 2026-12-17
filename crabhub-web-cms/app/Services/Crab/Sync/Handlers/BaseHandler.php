@@ -90,6 +90,10 @@ abstract class BaseHandler implements Handler
             return $flag;
         }
         if ($batch['close_date'] !== null && substr($capturedAt, 0, 10) <= $batch['close_date']) {
+            if ($flag === 'CONFLICT') { // diterima owner dari Catatan › Tinjau
+                return 'CONFLICT';
+            }
+
             return $movesStock ? throw new RuleException('BATCH_CLOSED', "Batch {$batch['batch_num']} sudah ditutup; entri menunggu ditinjau pemilik.") : 'LATE';
         }
 

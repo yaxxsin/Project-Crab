@@ -73,6 +73,9 @@ $routes->group('', ['filter' => ['auth', 'menu']], static function (RouteCollect
     // Catatan › Tinjau & bukti
     $routes->get('catatan', 'Catatan\Tinjau::index');
     $routes->get('crab/ajax/catatan', 'Catatan\Tinjau::data');
+    $routes->patch('crab/ajax/catatan/tinjau/(:num)', 'Catatan\Tinjau::resolve/$1');
+    $routes->patch('crab/ajax/catatan/laporan-air/(:num)', 'Catatan\Tinjau::waterReport/$1');
+    $routes->patch('crab/ajax/catatan/panen/(:num)', 'Catatan\Tinjau::harvest/$1');
     // Catatan › Input manual
     $routes->get('catatan/input-manual', 'Catatan\InputManual::index');
     $routes->get('crab/ajax/input-manual', 'Catatan\InputManual::data');
