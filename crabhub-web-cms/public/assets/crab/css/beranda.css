@@ -1,0 +1,43 @@
+/* CrabHub desktop — Beranda + komponen grafik bersama */
+.card-pad { padding: 20px 20px 0; }
+
+.racks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rack { padding: 12px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--line); }
+.rack--karantina { border: 1px dashed var(--danger); background: var(--danger-soft); }
+.rack__head { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; }
+.rack__head span { color: var(--text-3); }
+.rack__dots { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; }
+.dot { aspect-ratio: 1; min-width: 0; border-radius: 4px; background: var(--tide); border: 0; padding: 0; }
+button.dot:hover { transform: scale(1.25); outline: 2px solid var(--text); outline-offset: 1px; position: relative; z-index: 1; }
+.dot--terisi { background: var(--box-terisi); }
+.dot--kosong { background: var(--box-kosong); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.dot--siap-panen { background: var(--box-siap-panen); }
+.dot--perlu-cek { background: var(--box-perhatian); }
+.legend-row { margin-top: 14px; gap: 18px; }
+.legend { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); font-weight: 600; }
+.legend .dot { width: 12px; height: 12px; aspect-ratio: auto; }
+
+.alert { position: relative; }
+.alert__btn { justify-self: start; margin-top: 8px; }
+.ok { color: var(--success); }
+
+.drawer-code { font-size: 28px; font-weight: 600; margin-top: 4px; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.detail-cell { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line); }
+.detail-cell span { font-size: 12px; color: var(--text-3); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.detail-cell b { font-size: 16px; }
+
+/* stok pakan */
+.feed-list { display: grid; gap: 12px; }
+.feed-row { display: grid; grid-template-columns: 1fr 80px 56px; align-items: center; gap: 10px; }
+.feed-info { display: grid; gap: 2px; }
+.feed-info b { font-size: 13px; }
+.feed-meta { font-size: 12px; color: var(--text-3); }
+.feed-bar-wrap { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.feed-bar { height: 100%; border-radius: 3px; background: var(--primary); transition: width .3s; }
+.feed-bar--low { background: var(--danger); }
+.feed-days { font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.feed-days.bad { color: var(--danger); }
+.feed-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-3); }
+.feed-footer b { color: var(--text); font-size: 14px; }
+

@@ -1,0 +1,13 @@
+/* Profil › Peran & akses */
+.peran-card { text-align: left; align-content: start; cursor: pointer; border: 2px solid transparent; }
+.peran-card[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.peran-card .kpi__value { font-size: 24px; }
+.peran-matrix th[scope="row"] { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--text); background: none; border-bottom: 1px solid var(--line); }
+.peran-group th { background: var(--surface-2); }
+.peran-child { padding-left: 18px; }
+.peran-cell { text-align: center !important; width: 90px; }
+.peran-cell input { width: 18px; height: 18px; }
+.peran-cell input[aria-invalid="true"] { outline: 2px solid var(--danger); outline-offset: 2px; }
+.peran-select { max-width: 220px; }
+[data-errors] { display: grid; gap: 8px; padding-bottom: 14px; }
+[data-errors][hidden] { display: none; }

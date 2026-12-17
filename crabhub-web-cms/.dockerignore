@@ -1,0 +1,11 @@
+# Isi image dev. compose watch juga memakai daftar ini: yang diabaikan di sini tidak disinkron.
+# .env tidak masuk image; docker-compose.yml memasangnya sebagai file.
+.env
+.env.*
+!.env.example
+vendor/
+build/
+writable/**
+!writable/.htaccess
+!writable/index.html
+!writable/*/index.html

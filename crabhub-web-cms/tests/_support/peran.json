@@ -1,0 +1,56 @@
+{
+  "menus": [
+    { "id": "beranda", "label": "Beranda", "formType": "WEB" },
+    { "id": "budidaya", "label": "Budidaya", "formType": "WEB" },
+    { "id": "budidaya.batch", "label": "Batch & apartemen", "formType": "WEB", "parent": "budidaya" },
+    { "id": "budidaya.rak", "label": "Rak & box", "formType": "WEB", "parent": "budidaya" },
+    { "id": "budidaya.qr", "label": "Cetak QR", "formType": "WEB", "parent": "budidaya" },
+    { "id": "pakan", "label": "Pakan", "formType": "WEB" },
+    { "id": "pakan.stok", "label": "Stok & pembelian", "formType": "WEB", "parent": "pakan" },
+    { "id": "pakan.penyesuaian", "label": "Penyesuaian stok", "formType": "WEB", "parent": "pakan" },
+    { "id": "analitik", "label": "Analitik keuangan", "formType": "WEB" },
+    { "id": "catatan", "label": "Catatan", "formType": "WEB" },
+    { "id": "catatan.tinjau", "label": "Tinjau sinkron", "formType": "WEB", "parent": "catatan" },
+    { "id": "catatan.foto", "label": "Foto bukti", "formType": "WEB", "parent": "catatan" },
+    { "id": "catatan.manual", "label": "Input manual", "formType": "WEB", "parent": "catatan" },
+    { "id": "profil", "label": "Profil", "formType": "WEB" },
+    { "id": "profil.pengaturan", "label": "Tambak & pengaturan", "formType": "WEB", "parent": "profil" },
+    { "id": "profil.akun", "label": "Peran & kelola akun", "formType": "WEB", "parent": "profil" },
+    { "id": "m.tugas", "label": "Tugas", "formType": "MOB" },
+    { "id": "m.tebar", "label": "Tebar", "formType": "MOB" },
+    { "id": "m.pakan", "label": "Pakan", "formType": "MOB" },
+    { "id": "m.air", "label": "Cek air", "formType": "MOB" },
+    { "id": "m.mortalitas", "label": "Mortalitas", "formType": "MOB" },
+    { "id": "m.panen", "label": "Panen", "formType": "MOB" },
+    { "id": "m.karantina", "label": "Karantina", "formType": "MOB" }
+  ],
+  "responsibilities": [
+    {
+      "id": "CRAB_OWNER", "label": "Owner", "description": "Akses penuh web dan mobile, termasuk analitik keuangan dan kelola akun.",
+      "users": ["Hendra Wijaya"],
+      "rights": {
+        "beranda": "RIED", "budidaya": "RIED", "budidaya.batch": "RIED", "budidaya.rak": "RIED", "budidaya.qr": "RIED",
+        "pakan": "RIED", "pakan.stok": "RIED", "pakan.penyesuaian": "RIED", "analitik": "RIED",
+        "catatan": "RIED", "catatan.tinjau": "RIED", "catatan.foto": "RIED", "catatan.manual": "RIED",
+        "profil": "RIED", "profil.pengaturan": "RIED", "profil.akun": "RIED",
+        "m.tugas": "RIED", "m.tebar": "RIED", "m.pakan": "RIED", "m.air": "RIED", "m.mortalitas": "RIED", "m.panen": "RIED", "m.karantina": "RIED"
+      }
+    },
+    {
+      "id": "CRAB_MANAGER", "label": "Manajer", "description": "Sama dengan owner, tanpa analitik keuangan dan kelola akun.",
+      "users": ["Nadia Rahman"],
+      "rights": {
+        "beranda": "RIED", "budidaya": "RIED", "budidaya.batch": "RIED", "budidaya.rak": "RIED", "budidaya.qr": "RIED",
+        "pakan": "RIED", "pakan.stok": "RIED", "pakan.penyesuaian": "RIED",
+        "catatan": "RIED", "catatan.tinjau": "RIED", "catatan.foto": "RIED", "catatan.manual": "RIED",
+        "profil": "RIED", "profil.pengaturan": "RIED",
+        "m.tugas": "RIED", "m.tebar": "RIED", "m.pakan": "RIED", "m.air": "RIED", "m.mortalitas": "RIED", "m.panen": "RIED", "m.karantina": "RIED"
+      }
+    },
+    {
+      "id": "CRAB_WORKER", "label": "Pekerja lapangan", "description": "Hanya aplikasi mobile: tugas harian, tebar, pakan, cek air, mortalitas, panen.",
+      "users": ["Rudi Hartono", "Siti Aminah", "Andi Pratama", "Dewi Lestari"],
+      "rights": { "m.tugas": "RE", "m.tebar": "RI", "m.pakan": "RI", "m.air": "RI", "m.mortalitas": "RI", "m.panen": "RI", "m.karantina": "RI" }
+    }
+  ]
+}
