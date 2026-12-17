@@ -97,5 +97,8 @@ $routes->group('api/mobile/crab', ['namespace' => 'App\Controllers\Api'], static
         $routes->post('logout', 'CrabAuth::logout');
         $routes->get('legal-context', 'CrabMobile::legalContext');
         $routes->post('device', 'CrabMobile::device');
+        $routes->get('bootstrap', 'CrabMobile::bootstrap');
+        $routes->get('changes', 'CrabMobile::changes');
+        $routes->get('apartment/(:segment)', 'CrabMobile::apartment/$1');
     });
 });
