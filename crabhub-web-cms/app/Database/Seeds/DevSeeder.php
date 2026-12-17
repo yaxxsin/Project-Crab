@@ -230,7 +230,7 @@ class DevSeeder extends Seeder
             $row = $this->tenant([
                 'batch_num' => $num, 'batch_name' => 'Batch ' . self::MONTHS[(int) date('n', strtotime($start))] . ' ' . date('Y', strtotime($start)),
                 'warehouse_id' => self::WAREHOUSE, 'virtual_warehouse_id' => $vwh, 'apartment_target' => 360, 'apartment_count' => $d['count'],
-                'duration_days' => 30, 'feed_time' => '06:00', 'water_check_weekday' => 1, 'start_date' => $start,
+                'duration_days' => 30, 'seed_unit_cost' => $d['status'] === 'DRAFT' ? null : 3500, 'feed_time' => '06:00', 'water_check_weekday' => 1, 'start_date' => $start,
                 'close_date' => $d['close'] === null ? null : $this->day($d['close']), 'document_status' => $d['status'],
                 'posted_by' => $d['status'] === 'DRAFT' ? null : 'HENDRA', 'posted_date' => $d['status'] === 'DRAFT' ? null : $this->day($d['start'] - 1, '15:00'),
             ]);

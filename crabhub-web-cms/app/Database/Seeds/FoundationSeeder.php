@@ -99,5 +99,7 @@ class FoundationSeeder extends Seeder
             ['uom_code' => 'SAK', 'uom_class' => 'WEIGHT', 'unit_of_measure' => 'Sak (25 kg)', 'base_uom_flag' => false, 'conversion_rate' => 25],
             ['uom_code' => 'EKOR', 'uom_class' => 'QTY', 'unit_of_measure' => 'Ekor', 'base_uom_flag' => true, 'conversion_rate' => 1],
         ]);
+        // Versi minimum aplikasi lapangan (LLD §5.4); naikkan min_build_number saat build lama harus diperbarui.
+        $this->db->table('fnd_mobile_app_versions')->ignore(true)->insert(['platform' => 'ANDROID', 'min_build_number' => 1, 'latest_build_number' => 1]);
     }
 }
