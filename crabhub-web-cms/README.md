@@ -17,6 +17,7 @@ Pekerja lapangan memakai aplikasi mobile (repo terpisah, menyusul di plan mobile
 - [Alur Request](#alur-request)
 - [Modul Aplikasi](#modul-aplikasi)
 - [Quick Start (Docker)](#quick-start-docker)
+- [Produksi (Docker, uji lokal)](#produksi-docker-uji-lokal)
 - [Konfigurasi](#konfigurasi)
 - [Database](#database)
 - [Autentikasi & Hak Akses](#autentikasi--hak-akses)
@@ -218,6 +219,26 @@ dan ditolak di web.
 | Matikan | `docker compose down` (data tetap di volume `pgdata`) |
 
 Selalu pakai `-u www-data` untuk `spark` dan `phpunit`: berkas log/cache yang dibuat root tidak bisa ditulis Apache.
+
+## Produksi (Docker, uji lokal)
+
+`docker-compose.prod.yml` (LLD §4.1, saat ini tanpa HTTPS) berjalan sebagai project `crabhub-prod`, terpisah dari dev:
+nginx di `HTTP_PUBLISH` (lokal `127.0.0.1:8088`), `app` image target `prod` (tanpa paket dev, opcache tanpa cek timestamp),
+`migrate` sekali jalan (`spark migrate --all` + `FoundationSeeder`), `db` tanpa port host. Header keamanan dan CSP aktif.
+
+```powershell
+Copy-Item .env.example .env.prod   # lalu isi bagian "Produksi" di kepala file, password DB & encryption.key baru
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+| Perlu | Perintah / catatan |
+|---|---|
+| Cek sehat | `GET /health` → `{"status":"ok","db":true,"writable":true}` (503 bila gagal) |
+| Data contoh (lokal saja) | `docker compose -f docker-compose.prod.yml --env-file .env.prod exec -u www-data -e CI_ENVIRONMENT=development app php spark db:seed 'App\Database\Seeds\DevSeeder'` (DevSeeder menolak mode production) |
+| Matikan | `docker compose -f docker-compose.prod.yml --env-file .env.prod down` |
+
+Edit kode tidak tersinkron otomatis: build ulang dengan `up -d --build`. Belum ada (tahap VPS): HTTPS/Certbot +
+`cookie.secure = true`, scheduler, backup, uptime monitor, CI, pembuatan akun owner pertama.
 
 ---
 

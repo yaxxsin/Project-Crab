@@ -181,7 +181,8 @@ class App extends BaseConfig
      *
      * @var array<string, string>
      */
-    public array $proxyIPs = [];
+    // nginx compose produksi ada di jaringan bridge Docker; port app tidak dibuka ke luar, jadi hanya nginx yang bisa mengirim header ini.
+    public array $proxyIPs = ['172.16.0.0/12' => 'X-Forwarded-For'];
 
     /**
      * --------------------------------------------------------------------------

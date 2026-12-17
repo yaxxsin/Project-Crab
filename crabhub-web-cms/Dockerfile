@@ -1,4 +1,4 @@
-FROM php:8.2-apache
+FROM php:8.2-apache AS base
 RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev libicu-dev libzip-dev unzip git \
  && docker-php-ext-install pgsql pdo_pgsql intl zip opcache \
  && a2enmod rewrite \
@@ -8,8 +8,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev libic
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 
-# Kode ada di dalam image, bukan bind mount dari Windows: PHP membaca filesystem container (puluhan kali lebih cepat).
-# Edit kode masuk lewat compose watch (docker-compose.yml › develop.watch).
+# Produksi (docker-compose.prod.yml, target prod): tanpa paket dev, kode tidak berubah setelah build.
+FROM base AS prod
+RUN printf 'opcache.validate_timestamps=0\nopcache.memory_consumption=128\nexpose_php=Off\n' > /usr/local/etc/php/conf.d/zz-prod.ini \
+ && sed -ri 's!^ServerTokens .*!ServerTokens Prod!; s!^ServerSignature .*!ServerSignature Off!' /etc/apache2/conf-available/security.conf
+COPY composer.json composer.lock ./
+RUN composer install --no-interaction --no-scripts --no-autoloader --no-dev
+COPY . .
+RUN composer dump-autoload --optimize --no-dev && chown -R www-data:www-data /var/www/html/writable
+
+# Dev (target bawaan untuk docker-compose.yml): kode ada di dalam image, bukan bind mount dari Windows: PHP membaca
+# filesystem container (puluhan kali lebih cepat). Edit kode masuk lewat compose watch (docker-compose.yml › develop.watch).
+FROM base AS dev
 COPY composer.json composer.lock ./
 RUN composer install --no-interaction --no-scripts --no-autoloader
 COPY . .

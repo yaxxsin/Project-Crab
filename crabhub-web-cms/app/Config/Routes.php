@@ -14,6 +14,9 @@ use CodeIgniter\Router\RouteCollection;
  * @var RouteCollection $routes
  */
 
+// Healthcheck container (publik)
+$routes->get('health', 'Health::index');
+
 // Login
 $routes->get('login', 'Login\Auth::login');
 $routes->post('login', 'Login\Auth::attempt');
