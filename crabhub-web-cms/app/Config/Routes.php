@@ -27,6 +27,8 @@ $routes->group('', ['filter' => ['auth', 'menu']], static function (RouteCollect
 
     // Layout: topbar & pencarian box di semua halaman.
     $routes->get('crab/ajax/shell', 'Shell::topbar');
+    // Foto bukti (F-20): hanya tambak user; berkas tidak tersaji langsung dari writable/.
+    $routes->get('crab/evidence/(:num)/view', 'Catatan\Bukti::view/$1');
     $routes->get('crab/ajax/apartments', 'Shell::search');
     // Isi label QR box (K-11): pindaian di web membuka detail box di Beranda; aplikasi lapangan membaca kodenya dari URL.
     $routes->get('a/(:segment)', static fn (string $code) => redirect()->to('/beranda?apt=' . rawurlencode(strtoupper($code))));
@@ -103,6 +105,8 @@ $routes->group('api/mobile/crab', ['namespace' => 'App\Controllers\Api'], static
         $routes->get('apartment/(:segment)', 'CrabMobile::apartment/$1');
         $routes->post('offline-sync', 'CrabSync::batch');
         $routes->get('tasks', 'CrabMobile::tasks');
+        $routes->post('evidence/upload', 'CrabEvidence::upload');
+        $routes->post('(evidence/meta)', 'CrabMobile::transaction/$1');
         $routes->post('(stocking|transfer|weight-sample|mortality|harvest|stock-transfer|feeding|water-log|water-report|task-line|task-complete)', 'CrabMobile::transaction/$1');
     });
 });

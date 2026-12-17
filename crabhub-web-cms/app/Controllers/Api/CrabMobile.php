@@ -98,9 +98,9 @@ class CrabMobile extends ApiController
      * Endpoint transaksi tunggal: jalur yang sama dengan offline-sync (satu item).
      * POSTED/DUPLICATE 200; CONFLICT 409 (tersimpan untuk ditinjau); RETRY_LATER 409; FAILED = status aturan yang menolak.
      */
-    public function transaction(string $segment): ResponseInterface
+    public function transaction(string ...$segments): ResponseInterface // router memecah 'evidence/meta' jadi dua argumen
     {
-        $item = ['endpoint' => '/api/mobile/crab/' . $segment] + $this->body();
+        $item = ['endpoint' => '/api/mobile/crab/' . implode('/', $segments)] + $this->body();
         $r    = (new SyncService($this->user()))->process([$item], $this->request->getHeaderLine('X-Device-Time') ?: null)['results'][0];
         $data = ['client_reference_id' => $r['client_reference_id'], 'sync_status' => $r['sync_status'], 'target_id' => $r['target_id']];
 

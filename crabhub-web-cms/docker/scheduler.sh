@@ -14,7 +14,10 @@ once() { # once <HH:MM> <perintah…>: sekali per hari setelah jam itu
   fi
 }
 run crab:generate-tasks # saat start: tugas hari ini s.d. +3 (aman diulang)
+i=0
 while true; do
+  [ $((i % 10)) -eq 0 ] && run crab:evidence-gdrive # tiap 10 menit
+  i=$((i + 1))
   once 00:05 crab:generate-tasks
   once 00:10 crab:ready-harvest
   once 23:55 crab:mark-missed
