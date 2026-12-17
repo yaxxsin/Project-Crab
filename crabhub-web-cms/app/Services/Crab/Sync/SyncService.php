@@ -221,11 +221,17 @@ final class SyncService
         if ($at->getTimestamp() > time() + self::SKEW_LATE_SEC) {
             return $fail('captured_at di masa depan; periksa jam perangkat.');
         }
+        if ((int) $at->format('Y') < 2000) { // Postgres menolak tahun 0; galat DB yang selalu berulang akan memblok antrean HP
+            return $fail('captured_at tidak masuk akal; periksa jam perangkat.');
+        }
         if (($raw['schema_version'] ?? null) !== 1) {
             return $fail('schema_version tidak didukung.');
         }
         if (! is_string($raw['endpoint'] ?? null) || ! is_array($raw['payload'] ?? null)) {
             return $fail('endpoint dan payload wajib.');
+        }
+        if (str_contains((string) json_encode($raw['payload']), '\\u0000')) { // jsonb & kolom teks Postgres menolak NUL
+            return $fail('payload berisi karakter NUL.');
         }
 
         $this->endpoints[$ref] = substr($raw['endpoint'], 0, 150);
@@ -290,7 +296,15 @@ final class SyncService
     private function final(SyncItem $item, string $status, ?int $target, ?string $code, ?string $message, int $http, ?string $table = null): array
     {
         $this->db->transBegin();
-        $this->log($item, $status, $target, $code, $message, $table);
+
+        try {
+            $this->log($item, $status, $target, $code, $message, $table);
+        } catch (DatabaseException $e) { // request lain sudah mencatat ref ini (kiriman ulang bersamaan)
+            $this->db->transRollback();
+            $this->db->resetTransStatus();
+
+            return $this->logged($item->clientRef) ?? throw $e;
+        }
         if ($status === 'CONFLICT') {
             (new NotificationService($this->user, $this->db))->notifyManagers('SYNC_CONFLICT', 'Entri HP perlu ditinjau', $message ?? (string) $code, 'SYNC_LOG', (int) $this->db->insertID());
         }

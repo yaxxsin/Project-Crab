@@ -86,7 +86,9 @@ Kode gagal: `VALIDATION` 422, `INVALID_CREDENTIALS` 401, `ACCOUNT_LOCKED` 429 (1
 ```
 
 `changes?since=` memakai kunci yang sama tetapi hanya baris yang berubah sejak cursor (termasuk baris nonaktif dan
-siklus yang sudah selesai, supaya HP bisa menghapusnya dari cache). Simpan `sync_cursor` baru setiap kali sukses.
+siklus yang sudah selesai, supaya HP bisa menghapusnya dari cache). Khusus `tasks`: delta berisi **semua** tugas untuk
+setiap tanggal yang punya perubahan, jadi HP mengganti seluruh daftar tugas tanggal itu (tugas yang dihapus karena
+owner mengubah jadwal batch ikut hilang). Simpan `sync_cursor` baru setiap kali sukses.
 `since` salah format → 422 `VALIDATION`.
 
 ### tasks
@@ -233,7 +235,8 @@ respons sukses.
 
 ## 6. Waktu & sinkron
 
-- `captured_at` lebih dari 10 menit di depan jam server → `FAILED` `VALIDATION` (periksa jam HP).
+- `captured_at` lebih dari 10 menit di depan jam server, atau sebelum tahun 2000 → `FAILED` `VALIDATION` (periksa jam HP).
+- Payload berisi karakter NUL (`\u0000`) → `FAILED` `VALIDATION`.
 - Selisih `X-Device-Time` dengan jam server > 10 menit → entri tetap disimpan dengan tanda `LATE` dan selisihnya
   dicatat di registrasi perangkat.
 - Minggu cek air = minggu ISO dari `captured_at`; tanggal pakan/panen/timbang = tanggal dari `captured_at`.

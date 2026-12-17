@@ -67,6 +67,24 @@ final class RacingHandler implements Handler
     }
 }
 
+/** Request lain sudah mencatat hasil ref ini; request ini lalu kena aturan bisnis (mis. FEEDING_DUPLICATE dari baris request lain). */
+final class RacingRuleHandler implements Handler
+{
+    public const TARGET = 'crab_racks';
+
+    public function __construct(array $user, BaseConnection $db)
+    {
+    }
+
+    public function handle(SyncItem $item): int
+    {
+        pg_query_params(RacingHandler::$other, "INSERT INTO crab_sync_logs (company_id, site_id, client_reference_id, user_id, endpoint, schema_version, payload, captured_at, sync_status, target_table, target_id)
+            VALUES ($1, $2, $3, 'RUDI', '/api/mobile/crab/feeding', 1, '{}', $4, 'POSTED', 'crab_feeding_lines', 9)", [DevSeeder::COMPANY, DevSeeder::SITE, $item->clientRef, $item->capturedAt]);
+
+        throw new \App\Services\Crab\RuleException('FEEDING_DUPLICATE', 'Rak ini sudah diberi pakan hari ini.', 409);
+    }
+}
+
 /**
  * Fase 13: mesin offline-sync — idempotensi, urutan resmi, RETRY_LATER, galat tak terduga, validasi item, jam perangkat.
  *
@@ -179,6 +197,31 @@ final class SyncTest extends CIUnitTestCase
         $this->assertSame(['u1' => 'POSTED', 'u2' => 'RETRY_LATER', 'u3' => 'RETRY_LATER'], $this->statuses($out));
         $this->assertSame(['stocking:u1', 'stocking:u2'], RecordingHandler::$calls);
         $this->assertSame(['u1'], array_column($this->db->query("SELECT client_reference_id FROM crab_sync_logs WHERE client_reference_id LIKE 'u%'")->getResultArray(), 'client_reference_id'));
+    }
+
+    public function testConcurrentDuplicateWhenRuleFiresAfterOtherCommit(): void
+    {
+        RacingHandler::connect();
+
+        try {
+            $out = $this->fake(RacingRuleHandler::class)->process([self::item('race-2', 'feeding'), self::item('race-3', 'stocking')], null);
+            $this->assertSame('DUPLICATE', $this->statuses($out)['race-2']);
+            $this->assertSame(9, $out['results'][0]['target_id']);
+        } finally {
+            pg_query(RacingHandler::$other, "DELETE FROM crab_sync_logs WHERE client_reference_id IN ('race-2', 'race-3')");
+            pg_close(RacingHandler::$other);
+        }
+    }
+
+    public function testDataPostgresRejectsFailsInsteadOfBlockingQueue(): void
+    {
+        $out = $this->fake()->process([
+            self::item('nul-1', 'stocking', ['note' => "a\u{0000}b"]),
+            self::item('y0-1', 'stocking', [], '0000-01-01 00:00:00'),
+            self::item('ok-1', 'stocking'),
+        ], null);
+        $this->assertSame(['nul-1' => 'FAILED', 'y0-1' => 'FAILED', 'ok-1' => 'POSTED'], $this->statuses($out));
+        $this->assertSame(['VALIDATION', 'VALIDATION'], array_slice(array_column($out['results'], 'error_code'), 0, 2));
     }
 
     public function testFutureOrBadCapturedAtFails(): void
