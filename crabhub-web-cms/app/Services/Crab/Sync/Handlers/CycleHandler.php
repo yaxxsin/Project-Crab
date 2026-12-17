@@ -52,21 +52,4 @@ abstract class CycleHandler extends BaseHandler
 
         return [$c, $this->db->query('SELECT * FROM crab_batch_headers_all WHERE batch_header_id = ?', [$c['batch_header_id']])->getRowArray()];
     }
-
-    /**
-     * Batch ditutup: entri dengan tanggal ≤ close_date → LATE (atau CONFLICT bila memindah stok/populasi); sesudahnya FAILED.
-     *
-     * @return string sync_flag untuk baris tujuan
-     */
-    protected static function closedFlag(array $batch, string $capturedAt, bool $movesStock, string $flag): string
-    {
-        if (! in_array($batch['document_status'], ['CLOSED', 'CANCELLED'], true)) {
-            return $flag;
-        }
-        if ($batch['close_date'] !== null && substr($capturedAt, 0, 10) <= $batch['close_date']) {
-            return $movesStock ? throw new RuleException('BATCH_CLOSED', "Batch {$batch['batch_num']} sudah ditutup; entri menunggu ditinjau pemilik.") : 'LATE';
-        }
-
-        throw new RuleException('BATCH_CLOSED', "Batch {$batch['batch_num']} sudah ditutup.", 422);
-    }
 }
