@@ -57,7 +57,7 @@ final class FeedingService extends TenantService
     public function feed(array $batch, string $rackCode, int $itemId, float $qtyKg, string $capturedAt, array $offline): int
     {
         return $this->tx(function () use ($batch, $rackCode, $itemId, $qtyKg, $capturedAt, $offline): int {
-            $rack = $this->rack(strtoupper($rackCode));
+            $rack = $this->rack($rackCode);
             $item = $this->feedItem($itemId);
             $date = substr($capturedAt, 0, 10);
             $this->db->query(

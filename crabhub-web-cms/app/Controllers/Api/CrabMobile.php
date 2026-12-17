@@ -74,6 +74,21 @@ class CrabMobile extends ApiController
         return $this->run(fn () => (new MobileData($this->user()))->snapshot($since));
     }
 
+    /** GET tasks?date=Y-m-d: tugas tambak tanggal itu + sub-tugas; rak tugas saya (is_mine) di atas. */
+    public function tasks(): ResponseInterface
+    {
+        $date = (string) $this->request->getGet('date');
+        $d    = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if ($d === false || $d->format('Y-m-d') !== $date) {
+            return $this->fail(422, 'VALIDATION', 'Parameter date wajib berformat YYYY-MM-DD.');
+        }
+        return $this->run(function () use ($date): array {
+            $this->can('m.tugas', 'R');
+
+            return ['tasks' => (new MobileData($this->user()))->tasks($date, $date)];
+        });
+    }
+
     public function apartment(string $code): ResponseInterface
     {
         return $this->run(fn () => (new MobileData($this->user()))->apartment(rawurldecode($code)));

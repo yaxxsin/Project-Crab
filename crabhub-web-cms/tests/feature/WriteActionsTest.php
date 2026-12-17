@@ -350,4 +350,35 @@ final class WriteActionsTest extends CIUnitTestCase
         $this->assertSame('USER_NOT_FOUND', $this->act('patch', 'peran/akun/ANDI', ['active' => false], 'OWNER2')[1]['error_code']);
         $this->assertSame('RACK_NOT_FOUND', $this->act('delete', 'rak/A', [], 'OWNER2')[1]['error_code']);
     }
+
+    public function testScheduleChangeRegeneratesFutureTasks(): void
+    {
+        $user     = ['user_id' => 'SYSTEM', 'company_id' => DevSeeder::COMPANY, 'site_id' => DevSeeder::SITE];
+        $tomorrow = date('Y-m-d', strtotime('+1 day'));
+        (new \App\Services\Crab\TaskService($user, $this->db))->generate(date('Y-m-d'));
+        (new \App\Services\Crab\TaskService($user, $this->db))->generate($tomorrow);
+        $batch  = $this->scalar("SELECT batch_num FROM crab_batch_headers_all WHERE document_status = 'ACTIVE'");
+        $expect = $this->scalar("SELECT max(expected_harvest_date)::text FROM crab_cycles WHERE cycle_status = 'GROWING'");
+        $today  = $this->scalar("SELECT h.due_time::text FROM crab_task_headers h JOIN crab_task_templates t USING (template_id) WHERE t.template_code = 'FEEDING' AND h.due_date = CURRENT_DATE");
+
+        [$status] = $this->act('patch', 'budidaya/jadwal', ['batch' => $batch, 'days' => 32, 'feedTime' => '07:30', 'waterWeekday' => 3, 'seedCost' => 4000]);
+        $this->assertSame(200, $status);
+        $this->assertSame(['32', '07:30:00', '3', '4000.00'], array_values($this->db->query('SELECT duration_days::text, feed_time::text, water_check_weekday::text, seed_unit_cost::text FROM crab_batch_headers_all WHERE batch_num = ?', [$batch])->getRowArray()));
+        $this->assertSame('07:30:00', $this->scalar("SELECT h.due_time::text FROM crab_task_headers h JOIN crab_task_templates t USING (template_id) WHERE t.template_code = 'FEEDING' AND h.due_date = ?", [$tomorrow]));
+        $this->assertSame($today, $this->scalar("SELECT h.due_time::text FROM crab_task_headers h JOIN crab_task_templates t USING (template_id) WHERE t.template_code = 'FEEDING' AND h.due_date = CURRENT_DATE"), 'tugas hari ini tidak diubah');
+        $this->assertSame($expect, $this->scalar("SELECT max(expected_harvest_date)::text FROM crab_cycles WHERE cycle_status = 'GROWING'"), 'siklus berjalan tidak diubah');
+        $this->db->table('fnd_resp_role')->where(['responsibility_id' => 'CRAB_MANAGER', 'menu_id' => 'budidaya', 'sub_menu_id' => 'batch'])->update(['flag_edit' => false]);
+        MenuAccess::forget();
+        $this->assertSame([403, 'FORBIDDEN'], [$this->act('patch', 'budidaya/jadwal', ['batch' => $batch, 'days' => 30], 'NADIA')[0], 'FORBIDDEN']);
+    }
+
+    public function testScheduleDurationRange(): void
+    {
+        $batch = $this->scalar("SELECT batch_num FROM crab_batch_headers_all WHERE document_status = 'ACTIVE'");
+        $this->assertSame(422, $this->act('patch', 'budidaya/jadwal', ['batch' => $batch, 'days' => 14])[0]);
+        $this->assertSame(422, $this->act('patch', 'budidaya/jadwal', ['batch' => $batch, 'days' => 30, 'waterWeekday' => 8])[0]);
+        $this->assertSame(422, $this->act('patch', 'budidaya/jadwal', ['batch' => $batch, 'days' => 30, 'feedTime' => '25:00'])[0]);
+        $closed = $this->scalar("SELECT batch_num FROM crab_batch_headers_all WHERE document_status = 'CLOSED'");
+        $this->assertSame('BATCH_CLOSED', $this->act('patch', 'budidaya/jadwal', ['batch' => $closed, 'days' => 30])[1]['error_code']);
+    }
 }
