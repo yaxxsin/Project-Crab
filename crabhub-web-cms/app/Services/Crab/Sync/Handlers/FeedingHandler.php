@@ -14,6 +14,17 @@ final class FeedingHandler extends BaseHandler
 
     public function handle(SyncItem $item): int
     {
+        return $this->run($item, null);
+    }
+
+    /** Owner menerima (ganti) atau menggabung bentrok FEEDING_DUPLICATE dari Catatan › Tinjau. */
+    public function replace(SyncItem $item, bool $merge): int
+    {
+        return $this->run($item, $merge);
+    }
+
+    private function run(SyncItem $item, ?bool $merge): int
+    {
         $p     = $item->payload;
         $batch = $this->batch(self::id($p, 'batch_header_id'));
         $rack  = self::str($p, 'rack_code', 20);
@@ -21,6 +32,10 @@ final class FeedingHandler extends BaseHandler
         $qty   = self::num($p, 'qty_kg', 0.001, 1000);
         self::closedFlag($batch, $item->capturedAt, true, $item->syncFlag);
 
-        return (new FeedingService($this->user, $this->db))->feed($batch, $rack, $feed, $qty, $item->capturedAt, $this->offline($item));
+        $svc = new FeedingService($this->user, $this->db);
+
+        return $merge === null
+            ? $svc->feed($batch, $rack, $feed, $qty, $item->capturedAt, $this->offline($item))
+            : $svc->replace($batch, $rack, $feed, $qty, $item->capturedAt, $this->offline($item), $merge);
     }
 }

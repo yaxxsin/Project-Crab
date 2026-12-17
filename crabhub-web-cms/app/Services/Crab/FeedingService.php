@@ -67,7 +67,7 @@ final class FeedingService extends TenantService
                     $batch['batch_header_id'], $date, $this->user['user_id'], $this->user['user_id']],
             );
             $header = $this->db->query('SELECT feeding_header_id FROM crab_feeding_headers WHERE batch_header_id = ? AND feeding_date = ? FOR UPDATE', [$batch['batch_header_id'], $date])->getRow()->feeding_header_id;
-            if ($this->db->query('SELECT 1 FROM crab_feeding_lines WHERE feeding_header_id = ? AND rack_id = ?', [$header, $rack['rack_id']])->getRow()) {
+            if ($this->db->query("SELECT 1 FROM crab_feeding_lines WHERE feeding_header_id = ? AND rack_id = ? AND line_status = 'POSTED'", [$header, $rack['rack_id']])->getRow()) {
                 throw new RuleException('FEEDING_DUPLICATE', "Rak {$rack['rack_code']} sudah diberi pakan pada {$date}.");
             }
             $vwh  = $batch['virtual_warehouse_id'];
@@ -90,6 +90,41 @@ final class FeedingService extends TenantService
             $this->audit('crab_feeding_lines', $id, 'POST', null, $row);
 
             return $id;
+        });
+    }
+
+    /**
+     * Terima bentrok FEEDING_DUPLICATE: line POSTED rak+tanggal itu dibalik (REVERSAL stok, status REVERSED), lalu line baru
+     * diposting dengan qty baru ($merge = false) atau qty lama + baru ($merge = true, item harus sama).
+     *
+     * @return int feeding_line_id baru
+     */
+    public function replace(array $batch, string $rackCode, int $itemId, float $qtyKg, string $capturedAt, array $offline, bool $merge): int
+    {
+        return $this->tx(function () use ($batch, $rackCode, $itemId, $qtyKg, $capturedAt, $offline, $merge): int {
+            $rack = $this->rack($rackCode);
+            $old  = $this->db->query(
+                "SELECT l.*, t.uom_code FROM crab_feeding_lines l JOIN crab_feeding_headers h USING (feeding_header_id)
+                 JOIN mtl_inventory_transactions t ON t.transaction_id = l.inventory_transaction_id
+                 WHERE h.batch_header_id = ? AND h.feeding_date = ? AND l.rack_id = ? AND l.line_status = 'POSTED' FOR UPDATE OF l",
+                [$batch['batch_header_id'], substr($capturedAt, 0, 10), $rack['rack_id']],
+            )->getRowArray() ?? throw new RuleException('FEEDING_NOT_FOUND', 'Pakan rak itu pada tanggal itu sudah tidak ada; kirim ulang sebagai entri baru.', 409);
+            if ($merge && (int) $old['item_id'] !== $itemId) {
+                throw new RuleException('MERGE_NOT_ALLOWED', 'Gabung hanya untuk item pakan yang sama.', 422);
+            }
+            $reversal = (new StockService($this->db))->post($this->row([
+                'warehouse_id' => $batch['virtual_warehouse_id'], 'item_id' => (int) $old['item_id'], 'transaction_type' => 'REVERSAL',
+                'transaction_qty' => (float) $old['feed_qty'], 'unit_cost' => (float) $old['unit_cost'], 'uom_code' => $old['uom_code'],
+                'transaction_date' => date('Y-m-d H:i:s'), 'reversal_of_id' => (int) $old['inventory_transaction_id'],
+                'source_doc_type' => 'BATCH', 'source_doc_id' => $batch['batch_header_id'], 'posted_by' => $this->user['user_id'], 'posted_date' => date('Y-m-d H:i:s'),
+            ]));
+            $this->db->table('crab_feeding_lines')->where('feeding_line_id', $old['feeding_line_id'])
+                ->update($this->touch(['line_status' => 'REVERSED', 'reversal_transaction_id' => $reversal]));
+            $new = $this->feed($batch, $rackCode, $itemId, $merge ? $qtyKg + (float) $old['feed_qty'] : $qtyKg, $capturedAt, $offline);
+            $this->db->table('crab_feeding_lines')->where('feeding_line_id', $old['feeding_line_id'])->update(['reversed_by_line_id' => $new]);
+            $this->audit('crab_feeding_lines', $old['feeding_line_id'], 'REVERSE', ['line_status' => 'POSTED'], ['line_status' => 'REVERSED', 'replaced_by' => $new, 'merge' => $merge]);
+
+            return $new;
         });
     }
 

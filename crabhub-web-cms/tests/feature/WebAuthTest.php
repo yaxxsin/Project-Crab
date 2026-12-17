@@ -202,7 +202,7 @@ final class WebAuthTest extends CIUnitTestCase
         yield 'budidaya' => ['budidaya', ['batches', 'apartments']];
         yield 'pakan' => ['pakan', ['feedStock', 'purchases']];
         yield 'analitik' => ['analitik', ['batches']];
-        yield 'catatan' => ['catatan', ['batches']];
+        yield 'catatan' => ['catatan', ['batches', 'conflicts', 'evidences', 'waterReports', 'harvestDrafts']];
         yield 'profil' => ['profil', ['farm', 'thresholds', 'workers', 'apartments']];
         yield 'shell' => ['shell', ['batches', 'alerts', 'pendingReviews']];
         yield 'apartments' => ['apartments', ['apartments']];

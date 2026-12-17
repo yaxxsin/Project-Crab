@@ -46,4 +46,46 @@ final class HarvestService extends TenantService
             return $lineId;
         });
     }
+
+    /**
+     * Owner melengkapi panen DRAFT lalu POST (F-25): pembeli wajib, harga per kg untuk tiap grade yang ada.
+     *
+     * @param array{customer: string, driver: ?string, vehicle: ?string, prices: array<string, float>} $data
+     *
+     * @return array{number: string, total: float}
+     */
+    public function post(int $headerId, array $data): array
+    {
+        return $this->tx(function () use ($headerId, $data): array {
+            $h = $this->db->query(
+                'SELECT * FROM crab_harvest_headers WHERE harvest_header_id = ? AND company_id = ? AND site_id = ? FOR UPDATE',
+                [$headerId, $this->user['company_id'], $this->user['site_id']],
+            )->getRowArray() ?? throw new RuleException('HARVEST_NOT_FOUND', 'Dokumen panen tidak ditemukan.', 404);
+            if ($h['document_status'] !== 'DRAFT') {
+                throw new RuleException('DOCUMENT_POSTED', "Panen {$h['harvest_num']} sudah diposting.");
+            }
+            $grades  = array_column($this->db->query('SELECT DISTINCT grade_code FROM crab_harvest_lines WHERE harvest_header_id = ?', [$headerId])->getResultArray(), 'grade_code');
+            $missing = array_diff($grades, array_keys($data['prices']));
+            if ($missing !== []) {
+                throw new RuleException('VALIDATION', 'Harga per kg wajib untuk grade ' . implode(', ', $missing) . '.', 422, ['prices' => 'Harga tiap grade wajib.']);
+            }
+            foreach ($grades as $g) {
+                $this->db->query(
+                    'UPDATE crab_harvest_lines SET unit_price_per_kg = ?, line_amount = round(weight_g / 1000 * ?, 2), last_update_date = CURRENT_TIMESTAMP, last_updated_by = ?
+                     WHERE harvest_header_id = ? AND grade_code = ?',
+                    [$data['prices'][$g], $data['prices'][$g], $this->user['user_id'], $headerId, $g],
+                );
+            }
+            $t   = $this->db->query('SELECT count(*) AS n, sum(weight_g) / 1000 AS kg, sum(line_amount) AS amount FROM crab_harvest_lines WHERE harvest_header_id = ?', [$headerId])->getRow();
+            $new = [
+                'customer_name' => $data['customer'], 'driver_name' => $data['driver'], 'vehicle_no' => $data['vehicle'],
+                'total_qty' => (int) $t->n, 'total_weight_kg' => (float) $t->kg, 'total_amount' => (float) $t->amount,
+                'document_status' => 'POSTED', 'posted_by' => $this->user['user_id'], 'posted_date' => date('Y-m-d H:i:s'),
+            ];
+            $this->db->table('crab_harvest_headers')->where('harvest_header_id', $headerId)->update($this->touch($new));
+            $this->audit('crab_harvest_headers', $headerId, 'POST', ['document_status' => 'DRAFT'], $new + ['prices' => $data['prices']]);
+
+            return ['number' => $h['harvest_num'], 'total' => (float) $t->amount];
+        });
+    }
 }

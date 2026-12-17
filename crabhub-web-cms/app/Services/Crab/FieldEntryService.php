@@ -202,6 +202,23 @@ final class FieldEntryService extends TenantService
         });
     }
 
+    /** Owner/manajer menindaklanjuti laporan air: OPEN → ACKNOWLEDGED → RESOLVED. */
+    public function waterReportStatus(int $id, string $status): array
+    {
+        return $this->tx(function () use ($id, $status): array {
+            $r = $this->db->query('SELECT * FROM crab_water_reports WHERE water_report_id = ? AND company_id = ? AND site_id = ? FOR UPDATE', [$id, $this->user['company_id'], $this->user['site_id']])
+                ->getRowArray() ?? throw new RuleException('WATER_REPORT_NOT_FOUND', 'Laporan air tidak ditemukan.', 404);
+            if ($r['report_status'] === 'RESOLVED') {
+                throw new RuleException('WATER_REPORT_CLOSED', 'Laporan ini sudah selesai.');
+            }
+            $new = ['report_status' => $status] + ($r['acknowledged_by'] === null ? ['acknowledged_by' => $this->user['user_id'], 'acknowledged_at' => date('Y-m-d H:i:s')] : []);
+            $this->db->table('crab_water_reports')->where('water_report_id', $id)->update($this->touch($new));
+            $this->audit('crab_water_reports', $id, 'UPDATE', ['report_status' => $r['report_status']], $new);
+
+            return ['id' => $id, 'status' => $status];
+        });
+    }
+
     /**
      * Kematian; box kembali kosong. Mobile: $capturedAt + $offline (juga disposal_method, estimated_weight_g).
      *
