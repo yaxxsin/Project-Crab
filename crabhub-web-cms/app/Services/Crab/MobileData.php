@@ -95,6 +95,21 @@ final class MobileData extends TenantService
         return array_map(static fn (array $h): array => $h + ['lines' => $lines[$h['task_header_id']] ?? []], $this->cast($rows));
     }
 
+    /** Riwayat entri HP milik user ini (F-17), terbaru dulu; RETRY_LATER tidak tercatat (masih di antrean HP). */
+    public function history(int $page, int $perPage): array
+    {
+        $rows = $this->db->query(
+            'SELECT client_reference_id, endpoint, captured_at, sync_status, error_code, message, resolution, resolved_at
+             FROM crab_sync_logs WHERE company_id = ? AND site_id = ? AND user_id = ?
+             ORDER BY sync_log_id DESC LIMIT ? OFFSET ?',
+            [$this->user['company_id'], $this->user['site_id'], $this->user['user_id'], $perPage, ($page - 1) * $perPage],
+        )->getResultArray();
+
+        return ['page' => $page, 'per_page' => $perPage, 'entries' => array_map(static fn (array $r): array => [
+            'client_reference_id' => $r['client_reference_id'], 'kind' => \App\Services\Crab\Sync\SyncService::kind($r['endpoint']),
+        ] + array_diff_key($r, ['client_reference_id' => 0, 'endpoint' => 0]), $rows)];
+    }
+
     /** Box hasil pindai: rak, siklus aktif, 5 bobot terakhir. */
     public function apartment(string $code): array
     {
