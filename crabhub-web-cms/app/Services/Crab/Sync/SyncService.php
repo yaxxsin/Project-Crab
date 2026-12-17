@@ -7,6 +7,7 @@ namespace App\Services\Crab\Sync;
 use App\Libraries\MenuAccess;
 use App\Services\Crab\NotificationService;
 use App\Services\Crab\RuleException;
+use App\Services\Crab\Sync\Handlers\EvidenceMetaHandler;
 use App\Services\Crab\Sync\Handlers\FeedingHandler;
 use App\Services\Crab\Sync\Handlers\HarvestHandler;
 use App\Services\Crab\Sync\Handlers\MortalityHandler;
@@ -49,6 +50,7 @@ final class SyncService
         'feeding'        => FeedingHandler::class,
         'water_log'      => WaterLogHandler::class,
         'water_report'   => WaterReportHandler::class,
+        'evidence_meta'  => EvidenceMetaHandler::class,
         'task_line'      => TaskLineHandler::class,
         'task_complete'  => TaskCompleteHandler::class,
     ];
