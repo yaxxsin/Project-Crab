@@ -65,7 +65,7 @@ final class MobileData extends TenantService
         return $out;
     }
 
-    /** Tugas tambak dalam rentang tanggal + sub-tugas; is_mine = rak sub-tugas termasuk rak tanggung jawab pengguna. */
+    /** Tugas tambak dalam rentang tanggal + sub-tugas; is_mine = rak sub-tugas termasuk rak tanggung jawab pengguna. Delta: semua tugas tiap tanggal yang punya perubahan (HP mengganti tugas tanggal itu seluruhnya; tugas yang dihapus ubah-jadwal ikut hilang). */
     public function tasks(string $from, string $to, ?string $changedSince = null): array
     {
         $rows = $this->db->query(
@@ -75,7 +75,8 @@ final class MobileData extends TenantService
                             WHERE l.task_header_id = h.task_header_id) AS is_mine
              FROM crab_task_headers h JOIN crab_task_templates t USING (template_id)
              WHERE h.company_id = ? AND h.site_id = ? AND h.due_date BETWEEN ? AND ?
-               AND (h.assigned_to IS NULL OR h.assigned_to = ?)' . ($changedSince === null ? '' : ' AND h.last_update_date >= ?') . '
+               AND (h.assigned_to IS NULL OR h.assigned_to = ?)' . ($changedSince === null ? '' : '
+               AND h.due_date IN (SELECT x.due_date FROM crab_task_headers x WHERE x.company_id = h.company_id AND x.site_id = h.site_id AND x.last_update_date >= ?)') . '
              ORDER BY h.due_date, is_mine DESC, h.due_time NULLS LAST, h.task_header_id',
             array_merge([$this->user['user_id'], $this->user['company_id'], $this->user['site_id'], $from, $to, $this->user['user_id']], $changedSince === null ? [] : [$changedSince]),
         )->getResultArray();

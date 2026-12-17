@@ -85,6 +85,25 @@ final class BootstrapTest extends CIUnitTestCase
         $this->assertSame([], $json['data']['apartments']);
     }
 
+    public function testChangesSendsWholeDayAfterScheduleChange(): void
+    {
+        command('crab:generate-tasks --days 2');
+        $tomorrow = date('Y-m-d', strtotime('+1 day'));
+        $this->db->query("UPDATE crab_task_headers SET last_update_date = CURRENT_TIMESTAMP - interval '2 hours'");
+        $old = array_map('intval', array_column($this->db->query('SELECT task_header_id FROM crab_task_headers WHERE due_date = ?', [$tomorrow])->getResultArray(), 'task_header_id'));
+        $this->assertNotEmpty($old);
+        $batch = $this->db->query("SELECT batch_num FROM crab_batch_headers_all WHERE document_status = 'ACTIVE'")->getRow()->batch_num;
+        (new \App\Services\Crab\BatchService(['user_id' => 'HENDRA', 'company_id' => DevSeeder::COMPANY, 'site_id' => DevSeeder::SITE]))->schedule($batch, 30, '07:00', null, null);
+        $this->db->query("UPDATE crab_task_headers SET last_update_date = CURRENT_TIMESTAMP - interval '2 hours' WHERE due_date = ? AND template_id = (SELECT template_id FROM crab_task_templates WHERE template_code = 'CLOSING')", [$tomorrow]);
+
+        $tasks = $this->api('get', 'changes?since=' . rawurlencode(date('Y-m-d H:i:s', strtotime('-10 minutes'))))[1]['data']['tasks'];
+        $day   = array_filter($tasks, static fn (array $t): bool => $t['due_date'] === $tomorrow);
+        $ids   = array_map('intval', array_column($day, 'task_header_id'));
+        $this->assertSame([], array_intersect($old, $ids), 'tugas lama yang dihapus tidak dikirim');
+        $this->assertSame((int) $this->db->query('SELECT count(*) AS n FROM crab_task_headers WHERE due_date = ?', [$tomorrow])->getRow()->n, count($day), 'seluruh tugas hari itu dikirim, termasuk yang tidak berubah');
+        $this->assertContains('07:00:00', array_column($day, 'due_time'));
+    }
+
     public function testChangesIncludesDisabledRowsAndEndedCycles(): void
     {
         $this->ageMasters();
