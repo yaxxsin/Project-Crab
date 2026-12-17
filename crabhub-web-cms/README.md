@@ -21,6 +21,7 @@ Pekerja lapangan memakai aplikasi mobile (repo terpisah, menyusul di plan mobile
 - [Konfigurasi](#konfigurasi)
 - [Database](#database)
 - [Autentikasi & Hak Akses](#autentikasi--hak-akses)
+- [API Mobile & Penjadwal](#api-mobile--penjadwal)
 - [Konvensi Kode](#konvensi-kode)
 - [Menambah Halaman Baru](#menambah-halaman-baru)
 - [Tes](#tes)
@@ -249,7 +250,8 @@ Edit kode tidak tersinkron otomatis: build ulang dengan `up -d --build`. Belum a
 | `.env` | lingkungan (`CI_ENVIRONMENT`), `app.baseURL`, zona waktu `Asia/Jakarta`, koneksi DB, sesi `DatabaseHandler`, sandi container |
 | `app/Config/Database.php` | grup `tests` diturunkan dari koneksi default (DB `crab_erp_test`); `TimeZone` sesi Postgres = zona waktu aplikasi |
 | `app/Config/Filters.php` | alias `auth` (WebAuthFilter) & `menu` (MenuAccessFilter); CSRF global |
-| `app/Config/Routes.php` | semua rute; grup `auth` + `menu` untuk halaman setelah login |
+| `app/Config/Routes.php` | semua rute; grup `auth` + `menu` untuk halaman setelah login; grup `api/mobile/crab` dengan filter `api` |
+| `app/Config/Crab.php` | `evidenceMaxBytes` (batas foto, 2 MB), `archiveDriver` (arsip foto, `log`), `pushDriver` (push HP, `log`) |
 
 Untuk produksi: `CI_ENVIRONMENT = production`, `app.baseURL` https, `cookie.secure = true`, dan `app.proxyIPs` untuk
 nginx (lihat komentar di `.env.example`). Compose produksi, nginx, dan CSP menyusul di plan deploy.
@@ -301,6 +303,36 @@ Ganti `DevSeeder` dengan `DevEmptySeeder` untuk mulai dari tambak kosong.
   `GET` = Baca, `POST` = Tambah, `PATCH`/`PUT` = Ubah, `DELETE` = Hapus. Controller tidak perlu memeriksa hak sendiri.
   Sidebar, tab, dan tombol di JS (`CH.auth.can`) disembunyikan dengan hak yang sama.
 - **Tenant**: semua query dibatasi `company_id`/`site_id` akun sesi; akun hanya melihat tambaknya sendiri.
+
+---
+
+## API Mobile & Penjadwal
+
+Kontrak lengkap untuk aplikasi lapangan: [`docs/api/mobile-api.md`](../docs/api/mobile-api.md) (header, format respons,
+endpoint, payload `offline-sync`, `sync_status`, kode error, aturan foto & waktu).
+
+- Rute `api/mobile/crab/*` memakai token perangkat (`Authorization: Bearer`, filter `api` / `ApiAuthFilter`), tanpa
+  sesi dan tanpa CSRF. Token disimpan sebagai hash; berlaku 30 hari dan dicabut saat akun dinonaktifkan.
+- Semua transaksi HP lewat `App\Services\Crab\Sync\SyncService` (satu penangan per jenis di `Sync/Handlers/`);
+  endpoint tunggal memanggil penangan yang sama. Hasil final tercatat di `crab_sync_logs`.
+- Entri `CONFLICT` diputuskan owner/manajer di **Catatan › Perlu ditinjau** (`ConflictService`).
+- Foto: meta lewat sinkron, berkas lewat `POST evidence/upload`, disimpan di `writable/uploads/crab_evidence/`
+  (tidak dilayani web; dilihat lewat `GET crab/evidence/{id}/view` dengan cek tambak).
+
+Penjadwal (`crab:*`, tiap perintah memakai advisory lock Postgres supaya tidak jalan dobel). Di dev dijalankan service
+`scheduler` (`docker/scheduler.sh`); **di compose produksi belum ada** (menunggu izin).
+
+| Perintah | Jadwal dev | Isi |
+|---|---|---|
+| `crab:generate-tasks [--date] [--days 4]` | saat start + 00:05 | buat tugas harian dari template untuk batch berjalan |
+| `crab:ready-harvest [--date]` | 00:10 | tandai siklus siap panen, beri tahu manajer |
+| `crab:mark-missed [--date] [--time]` | 23:55 | tugas yang belum selesai jadi `MISSED` |
+| `crab:task-reminder [--date] [--time]` | tiap 15 menit | pengingat tugas lewat 30 menit dari jamnya, lalu kirim push |
+| `crab:alert-refresh [--date]` | tiap jam | stok pakan batch < 2 hari pemakaian → owner & manajer |
+| `crab:evidence-gdrive [--limit] [--max-attempts] [--dry-run]` | tiap 10 menit | arsip foto (driver `log`: belum ke Google Drive) |
+
+Jalankan manual: `docker compose exec -u www-data app php spark crab:generate-tasks --date 2026-12-22`
+(opsi dipisah spasi, bukan `--opsi=nilai`). Setelah mengubah perintah, build ulang: `docker compose up -d --build scheduler`.
 
 ---
 
@@ -358,6 +390,8 @@ docker compose exec -u www-data app vendor/bin/phpunit --no-coverage
 | `tests/database/PageDataTest.php` | nilai tiap kunci data halaman dan isolasi tambak |
 | `tests/feature/WebAuthTest.php` | login, lockout, akun nonaktif, hak menu per peran, kontrak kunci data |
 | `tests/feature/WriteActionsTest.php` | tiap aksi tulis: sukses, tiap aturan yang menolak, hak per metode, isolasi tambak |
+| `tests/feature/Api/` | API mobile: login & token, bootstrap, mesin sinkron (dobel, urutan, bentrok, galat), tiap jenis transaksi, tugas, foto, riwayat |
+| `tests/feature/SchedulerTest.php`, `ConflictReviewTest.php` | perintah `crab:*`; keputusan bentrok, laporan air, posting panen |
 
 Tes DB memakai database terpisah `crab_erp_test` (dimigrasi dan di-seed per kelas tes), jadi data dev tidak tersentuh.
 
