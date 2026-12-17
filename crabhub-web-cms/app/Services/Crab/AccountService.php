@@ -2,6 +2,7 @@
 
 namespace App\Services\Crab;
 
+use App\Services\ApiToken;
 use App\Services\UserAuth;
 
 /**
@@ -53,6 +54,9 @@ final class AccountService extends TenantService
             }
             $this->db->table('fnd_user')->where('user_id', $w['user_id'])->update($this->touch(['enabled_flag' => $active, 'disabled_at' => $active ? null : date('Y-m-d H:i:s')]));
             $this->audit('fnd_user', $w['user_id'], 'UPDATE', ['enabled_flag' => $w['enabled_flag'] === 't'], ['enabled_flag' => $active]);
+            if (! $active) {
+                (new ApiToken($this->db))->revokeAll($w['user_id']); // HP pekerja ikut keluar (LLD §8)
+            }
 
             return ['name' => $w['user_name'], 'active' => $active];
         });

@@ -61,8 +61,8 @@ final class WebAuthTest extends CIUnitTestCase
     /** Matikan filter csrf global (config Filters dibagikan lewat Factories). */
     private function withoutCsrf(): void
     {
-        $filters                    = config('Filters');
-        $filters->globals['before'] = array_values(array_diff($filters->globals['before'], ['csrf']));
+        $filters = config('Filters');
+        unset($filters->globals['before']['csrf']); // csrf terdaftar dengan pengecualian api/mobile/crab/*
     }
 
     private function login(string $email, string $password = DevSeeder::PASSWORD)

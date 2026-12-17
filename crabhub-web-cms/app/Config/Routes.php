@@ -87,3 +87,15 @@ $routes->group('', ['filter' => ['auth', 'menu']], static function (RouteCollect
     $routes->patch('crab/ajax/peran/akun/(:segment)', 'Profil\Peran::updateAccount/$1');
     $routes->patch('crab/ajax/peran/pekerja/(:segment)', 'Profil\Peran::updateWorker/$1');
 });
+
+// API aplikasi lapangan (LLD §5.2). Tanpa sesi & CSRF web; token perangkat lewat filter 'api' (ApiAuthFilter).
+$routes->group('api/mobile/crab', ['namespace' => 'App\Controllers\Api'], static function (RouteCollection $routes): void {
+    $routes->post('login', 'CrabAuth::login', ['filter' => 'api:public']);
+    $routes->match(['get', 'post'], 'app-version/check', 'CrabAuth::appVersion', ['filter' => 'api:noversion']);
+
+    $routes->group('', ['filter' => 'api'], static function (RouteCollection $routes): void {
+        $routes->post('logout', 'CrabAuth::logout');
+        $routes->get('legal-context', 'CrabMobile::legalContext');
+        $routes->post('device', 'CrabMobile::device');
+    });
+});

@@ -36,6 +36,7 @@ class Filters extends BaseFilters
         'performance'   => PerformanceMetrics::class,
         'auth'          => \App\Filters\WebAuthFilter::class,
         'menu'          => \App\Filters\MenuAccessFilter::class,
+        'api'           => \App\Filters\ApiAuthFilter::class,
     ];
 
     /**
@@ -75,7 +76,7 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             // 'honeypot',
-            'csrf',
+            'csrf' => ['except' => ['api/mobile/crab/*']], // API mobile memakai token Bearer, bukan cookie sesi
             // 'invalidchars',
         ],
         'after' => [
