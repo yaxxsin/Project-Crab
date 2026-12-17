@@ -97,6 +97,8 @@ Penomoran fase melanjutkan `2026-12-07-web-backend-plan.md` (Fase 5–9): plan i
 - [ ] **Langkah 4:** jalankan tes itu + seluruh suite → LULUS; `php spark migrate --all` di DB dev kosong berhasil.
 - [ ] **Langkah 5:** commit `feat(db): mobile sync, task, evidence, feeding and harvest tables`.
 
+**Realisasi (17-12-2026):** migrasi `000005` (tabel mobile; memuat `000002` untuk konstanta audit agar upgrade DB lama jalan) + `seed_unit_cost` batch dan baris versi aplikasi di seeder. `down()` diuji manual di dev (bukan PHPUnit, karena rollback dalam kelas `migrateOnce` merusak tes lain); rollback manual itu menghapus seluruh data dev, lalu di-seed ulang.
+
 ### Task 2 (Fase 11): Token, filter API, login/logout, versi, device, legal-context
 
 **Berkas:**
@@ -121,6 +123,8 @@ Penomoran fase melanjutkan `2026-12-07-web-backend-plan.md` (Fase 5–9): plan i
 - [ ] **Langkah 4:** tes itu + suite penuh → LULUS (tes web tetap lulus: CSRF masih aktif untuk web).
 - [ ] **Langkah 5:** commit `feat(api): device tokens, api auth filter, login and app version check`.
 
+**Realisasi (17-12-2026):** `ApiToken` (hash, 30 hari, terikat perangkat, perpanjang saat dipakai), `ApiAuthFilter` (`api`, `api:public`, `api:noversion`). CSRF global kini berkunci dengan pengecualian `api/mobile/crab/*`. `X-App-Build` kosong = build 0. Kode login: `INVALID_CREDENTIALS` 401, `ACCOUNT_LOCKED` 429, `ACCOUNT_DISABLED`/`NO_ACCESS`/`NO_MOBILE_ACCESS` 403.
+
 ### Task 3 (Fase 12): Bootstrap, changes, apartment
 
 **Berkas:**
@@ -140,6 +144,8 @@ Penomoran fase melanjutkan `2026-12-07-web-backend-plan.md` (Fase 5–9): plan i
 - [ ] **Langkah 3:** implementasi.
 - [ ] **Langkah 4:** jalankan → LULUS.
 - [ ] **Langkah 5:** commit `feat(api): bootstrap snapshot, delta changes and apartment lookup`.
+
+**Realisasi (17-12-2026):** `MobileData::snapshot()` satu fungsi untuk bootstrap dan delta; cursor = jam DB dengan tumpang tindih 1 detik (`shortcut:` di kode). Delta ikut membawa siklus selesai dan semua status batch supaya HP bisa membersihkan cache.
 
 ### Task 4 (Fase 13): Mesin sinkron + tebar
 
@@ -172,6 +178,8 @@ Penomoran fase melanjutkan `2026-12-07-web-backend-plan.md` (Fase 5–9): plan i
 - [ ] **Langkah 4:** kedua berkas + suite penuh → LULUS.
 - [ ] **Langkah 5:** commit `feat(api): offline-sync engine with idempotency, ordering and conflict log; stocking`.
 
+**Realisasi (17-12-2026):** `SyncService` + `SyncItem` + `BaseHandler`/`Handler` + `CrabSync`/`CrabMobile::transaction`. Rollback per item lewat SAVEPOINT (galat DB di CI4 membuka semua level transaksi); galat DB saat kiriman kembar → baca ulang log → `DUPLICATE`; galat tak terduga → item ini dan sisanya `RETRY_LATER`. Sebelum handler: baris dengan `client_reference_id` sama di tabel target → `DUPLICATE`. Kiriman ulang mengembalikan hasil tersimpan (`REJECTED` → FAILED). Tebar dari HP memakai batch alokasi box (`NOT_IN_BATCH` 422).
+
 ### Task 5 (Fase 14): Karantina, bobot, mortalitas, panen
 
 **Berkas:**
@@ -193,6 +201,8 @@ Penomoran fase melanjutkan `2026-12-07-web-backend-plan.md` (Fase 5–9): plan i
 - [ ] **Langkah 4:** jalankan + suite → LULUS.
 - [ ] **Langkah 5:** commit `feat(api): quarantine transfer, weight sample, mortality and harvest draft lines`.
 
+**Realisasi (17-12-2026):** `CycleHandler` (rujukan `cycle_client_ref` atau `apartment_code`), `TransferHandler` (eksplisit, produksi ↔ karantina), `WeightSampleHandler`, `MortalityHandler`, `HarvestHandler` + `HarvestService::addLine` (satu header DRAFT per batch per tanggal, nomor PNN). Batch tutup: entri ≤ tanggal tutup yang menggerakkan populasi/stok → CONFLICT `BATCH_CLOSED`, lainnya `LATE`; setelah tutup → FAILED. Pekerja mendapat hak `m.karantina` RI.
+
 ### Task 6 (Fase 15): Ambil pakan & pemberian pakan
 
 **Berkas:**
@@ -208,6 +218,8 @@ Penomoran fase melanjutkan `2026-12-07-web-backend-plan.md` (Fase 5–9): plan i
 - [ ] **Langkah 1: Tulis tes gagal** `FeedTest`: `testTakeFeedMovesStock` (saldo gudang tambak turun, virtual naik, ledger 2 baris), `testTakeFeedInsufficientConflict` (tanpa mutasi stok, log `CONFLICT`), `testFeedPostsUsageAtAverageCost`, `testFeedWithoutVirtualStockConflict`, `testSecondFeedSameRackDayConflict` (`FEEDING_DUPLICATE`, baris tetap satu), `testFeedOtherSiteRack404`, `testFeedQtyMustBePositive` (0 → 422).
 - [ ] **Langkah 2:** → GAGAL. **Langkah 3:** implementasi. **Langkah 4:** → LULUS.
 - [ ] **Langkah 5:** commit `feat(api): feed pickup to batch virtual warehouse and daily feeding per rack`.
+
+**Realisasi (17-12-2026):** `FeedingService::takeFeed` (TRF) dan `feed` (FED, header `ON CONFLICT DO NOTHING`, pakan ganda → `FEEDING_DUPLICATE`). **Bug Task 4 ditemukan & diperbaiki:** level transaksi `StockService` yang tertinggal setelah item gagal membuat item sesudahnya tidak ter-commit; `undo()` kini membuka sampai level item, dengan asersi regresi.
 
 ### Task 7 (Fase 16): Cek air, laporan air, notifikasi
 
@@ -225,6 +237,8 @@ Penomoran fase melanjutkan `2026-12-07-web-backend-plan.md` (Fase 5–9): plan i
 - [ ] **Langkah 1: Tulis tes gagal** `WaterTest`: `testNormalWaterNoNotification`, `testOutOfRangeNotifiesOwnerAndManager` (2 baris notifikasi, bukan untuk pekerja), `testSecondCheckSameWeekFailed`, `testPhysicalRangeValidation` (suhu 46 → 422), `testWaterReportOpen`, `testOtherSiteRack404`.
 - [ ] **Langkah 2:** → GAGAL. **Langkah 3:** implementasi. **Langkah 4:** → LULUS.
 - [ ] **Langkah 5:** commit `feat(api): weekly water check, water problem report and owner alerts`.
+
+**Realisasi (17-12-2026):** Kode tetap `WATER_CHECK_EXISTS` (409, FAILED) seperti web, bukan `WATER_DUPLICATE`. `batch_header_id` dan pH opsional. `NotificationService::notifyRoles/notifyManagers`; `SYNC_CONFLICT` dibuat dalam transaksi yang sama dengan log bentrok.
 
 ### Task 8 (Fase 17): Tugas — penjadwal, F-15, endpoint tugas
 
@@ -249,6 +263,8 @@ Penomoran fase melanjutkan `2026-12-07-web-backend-plan.md` (Fase 5–9): plan i
 - [ ] **Langkah 2:** → GAGAL. **Langkah 3:** implementasi. **Langkah 4:** → LULUS; `docker compose up -d scheduler` lalu `docker compose logs scheduler` menunjukkan perintah berjalan tanpa error.
 - [ ] **Langkah 5:** commit `feat(tasks): daily task generation, missed/ready-harvest jobs, per-batch schedule and task endpoints`.
 
+**Realisasi (17-12-2026):** `TaskService` (generate/markMissed/readyHarvest/checkLine/complete), perintah `crab:generate-tasks`, `crab:mark-missed`, `crab:ready-harvest` dengan advisory lock; opsi spark dipisah spasi. `BatchService::schedule` (durasi 15–60 hari seperti form web) menghapus hanya tugas PENDING masa depan yang belum disentuh lalu membuat ulang. Kode rak dipakai persis (rak karantina "Karantina"). Service `scheduler` di compose dev (`docker/scheduler.sh`).
+
 ### Task 9 (Fase 18): Foto bukti
 
 **Berkas:**
@@ -267,6 +283,8 @@ Penomoran fase melanjutkan `2026-12-07-web-backend-plan.md` (Fase 5–9): plan i
 - [ ] **Langkah 2:** → GAGAL. **Langkah 3:** implementasi. **Langkah 4:** → LULUS.
 - [ ] **Langkah 5:** commit `feat(evidence): photo metadata, upload with integrity checks, archive job and private view`.
 
+**Realisasi (17-12-2026):** `app/Config/Crab.php`, `EvidenceService` (meta + upload: ukuran, tipe dari isi berkas, sha256; berkas sementara selalu dihapus), `LogArchiveDriver`, `crab:evidence-gdrive`, `Catatan\Bukti::view` (cek tambak, `nosniff`). Unggahan tidak memakai `is_uploaded_file()` (selalu gagal di tes); diganti cek `UPLOAD_ERR_OK` + berkas sementara ada.
+
 ### Task 10 (Fase 19): Riwayat, pengingat, peringatan
 
 **Berkas:**
@@ -283,6 +301,8 @@ Penomoran fase melanjutkan `2026-12-07-web-backend-plan.md` (Fase 5–9): plan i
 - [ ] **Langkah 1: Tulis tes gagal** `HistoryTest`: `testHistoryOnlyOwnEntries`, `testHistoryPaginationCap` (`per_page=500` → 200), `testHistoryShowsConflictAndResolution`. `SchedulerTest`: `testReminderOncePerTaskPerDay`, `testAlertLowVirtualStockOncePerDay`.
 - [ ] **Langkah 2:** → GAGAL. **Langkah 3:** implementasi. **Langkah 4:** → LULUS.
 - [ ] **Langkah 5:** commit `feat(api): entry history, task reminders and low-stock alerts (log push driver)`.
+
+**Realisasi (17-12-2026):** `GET history` (milik user, terbaru dulu, maks. 200), `PushDriver`/`LogPushDriver` + `NotificationService::sendPending` (tanpa token FCM → SKIPPED), `crab:task-reminder` (sekali per tugas per pekerja), `crab:alert-refresh` (stok virtual < 2 × rata-rata 7 hari, sekali per item per hari).
 
 ### Task 11 (Fase 20): Web Catatan nyata
 
@@ -304,6 +324,8 @@ Penomoran fase melanjutkan `2026-12-07-web-backend-plan.md` (Fase 5–9): plan i
 - [ ] **Langkah 4:** → LULUS; buka `/catatan` di preview sebagai HENDRA dan NADIA, cek tiap tab tanpa error konsol.
 - [ ] **Langkah 5:** commit `feat(web): real Catatan — conflict review, photo gallery, water reports and harvest posting`.
 
+**Realisasi (17-12-2026):** `ConflictService::resolve` (ACCEPT menjalankan ulang handler atas nama pekerja; MERGE hanya pakan ganda dengan item sama), migrasi tambahan `000006` (line pakan POSTED/REVERSED + REVERSAL stok, unik parsial per rak per hari), `HarvestService::post`, status laporan air, kunci data `catatan` dan badge dari DB. UI memakai modal bawaan (`CH.ui.modal`), bukan SweetAlert2. Diperiksa di preview sebagai owner dan manajer tanpa error konsol.
+
 ### Task 12 (Fase 21): Kontrak API + verifikasi menyeluruh
 
 **Berkas:**
@@ -317,3 +339,6 @@ Penomoran fase melanjutkan `2026-12-07-web-backend-plan.md` (Fase 5–9): plan i
 - [ ] **Langkah 3:** tulis `docs/api/mobile-api.md` + README.
 - [ ] **Langkah 4:** catat sebagai langkah tertunda yang **menunggu izin owner**: service `scheduler` di `docker-compose.prod.yml`, kredensial FCM & Google Drive (ganti driver log), rate limit nginx untuk `api/mobile/crab/login`.
 - [ ] **Langkah 5:** commit `docs(api): mobile API contract and realization notes`.
+
+**Realisasi (17-12-2026):** `docs/api/mobile-api.md` dari respons nyata alur penuh di dev (login RUDI → bootstrap → tasks → offline-sync 11 item: tebar, ambil pakan, pakan, cek air, 5 sub-tugas, meta foto, selesai tugas → unggah foto → kirim ulang semua = DUPLICATE/FAILED tersimpan → changes → history; tanpa token → 401). README: bagian API mobile & penjadwal + kunci config. Suite: 184 tes lulus. **Menunggu izin owner:** service `scheduler` di `docker-compose.prod.yml`, kredensial FCM & Google Drive (ganti driver `log`), rate limit nginx untuk `api/mobile/crab/login`.
+
