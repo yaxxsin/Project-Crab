@@ -223,7 +223,7 @@ Selalu pakai `-u www-data` untuk `spark` dan `phpunit`: berkas log/cache yang di
 
 ## Produksi (Docker, uji lokal)
 
-`docker-compose.prod.yml` (LLD §4.1, HTTP tanpa nginx) berjalan sebagai project `crabhub-prod`, terpisah dari dev:
+`docker-compose.prod.yml` (LLD §4.1, tanpa nginx; VPS lewat Cloudflare Tunnel) berjalan sebagai project `crabhub-prod`, terpisah dari dev:
 `app` di `HTTP_PUBLISH` (lokal `127.0.0.1:8088`) dengan image target `prod` (tanpa paket dev, opcache tanpa cek timestamp),
 `migrate` sekali jalan (`spark migrate --all` + `FoundationSeeder`), `scheduler` (`crab:*`), `db` tanpa port host.
 Header keamanan (Apache) dan CSP aktif; foto bukti di volume `uploads`.

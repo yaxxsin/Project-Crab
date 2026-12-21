@@ -1,6 +1,7 @@
-# Produksi (LLD §4.1), HTTP tanpa reverse proxy: Apache di service app dibuka langsung (deploy/README.md). Jalankan:
-#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
-# .env.prod tidak di-commit (contoh kunci: .env.example). Hanya app yang membuka port; db internal.
+# Produksi (LLD §4.1), tanpa nginx. Laptop: app di HTTP_PUBLISH. VPS: profil `tunnel` (Cloudflare Tunnel memberi HTTPS,
+# app hanya di 127.0.0.1; deploy/README.md). Jalankan:
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod [--profile tunnel] up -d --build
+# .env.prod tidak di-commit (contoh kunci: .env.example). db internal.
 name: crabhub-prod
 
 x-logging: &logging
@@ -29,6 +30,16 @@ services:
       retries: 3
       start_period: 10s
     restart: unless-stopped
+
+  cloudflared: # HTTPS lewat Cloudflare Tunnel; Public Hostname di dasbor Cloudflare mengarah ke http://app:80
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment: { TUNNEL_TOKEN: "${CLOUDFLARE_TUNNEL_TOKEN:-}" }
+    depends_on:
+      app: { condition: service_healthy }
+    restart: unless-stopped
+    logging: *logging
 
   scheduler: # perintah crab:* sesuai jadwal LLD §7 (docker/scheduler.sh)
     <<: *app
