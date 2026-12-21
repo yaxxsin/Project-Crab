@@ -9,8 +9,16 @@ DC="docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tun
 
 echo "== Paket: Docker, firewall"
 apt-get update -q
-apt-get install -y -q docker.io docker-compose-v2 ufw openssl
-ufw allow OpenSSH && ufw --force enable # web masuk lewat tunnel keluar, bukan port masuk
+apt-get install -y -q ufw openssl
+if docker compose version >/dev/null 2>&1; then
+  echo "Docker + compose sudah terpasang, dipakai apa adanya." # mis. docker-ce dari download.docker.com (bentrok dengan docker.io)
+else
+  apt-get install -y -q docker.io docker-compose-v2
+fi
+# Port SSH sesi ini ikut dibuka agar tidak terkunci bila sshd tidak di port 22. Web masuk lewat tunnel, bukan port masuk.
+ufw allow OpenSSH
+[ -n "${SSH_CONNECTION:-}" ] && ufw allow "${SSH_CONNECTION##* }/tcp"
+ufw --force enable
 
 echo "== .env.prod"
 if [ -f .env.prod ]; then
