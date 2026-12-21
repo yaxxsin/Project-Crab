@@ -1,6 +1,6 @@
 #!/bin/sh
-# DEV ONLY: penjadwal LLD §7 tanpa cron. Tiap menit: jalankan perintah yang jadwalnya tiba (sekali per hari per jadwal).
-# Produksi memakai crontab/service terpisah (Task 12, butuh persetujuan).
+# Penjadwal LLD §7 tanpa cron (dev & produksi). Tiap menit: jalankan perintah yang jadwalnya tiba (sekali per hari per jadwal).
+# Produksi: service scheduler di docker-compose.prod.yml.
 cd /var/www/html || exit 1
 now() { php -r 'date_default_timezone_set("Asia/Jakarta"); echo date($argv[1]);' "$1"; }
 run() { su -s /bin/sh www-data -c "php spark $*" 2>&1 | sed "s/^/[$(now 'Y-m-d H:i')] $1: /"; }

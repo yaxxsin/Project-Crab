@@ -1,4 +1,4 @@
-# Produksi tanpa TLS (LLD §4.2, uji lokal). Tahap VPS: tambah blok 443 + Certbot, alihkan 80 ke https, aktifkan HSTS.
+# HTTP saja (uji lokal). VPS dengan domain memakai https.conf.template (NGINX_MODE=https di .env.prod).
 limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;
 limit_req_status 429;
 

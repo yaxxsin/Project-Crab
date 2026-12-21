@@ -238,8 +238,8 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 | Data contoh (lokal saja) | `docker compose -f docker-compose.prod.yml --env-file .env.prod exec -u www-data -e CI_ENVIRONMENT=development app php spark db:seed 'App\Database\Seeds\DevSeeder'` (DevSeeder menolak mode production) |
 | Matikan | `docker compose -f docker-compose.prod.yml --env-file .env.prod down` |
 
-Edit kode tidak tersinkron otomatis: build ulang dengan `up -d --build`. Belum ada (tahap VPS): HTTPS/Certbot +
-`cookie.secure = true`, scheduler, backup, uptime monitor, CI, pembuatan akun owner pertama.
+Edit kode tidak tersinkron otomatis: build ulang dengan `up -d --build`. Deploy ke VPS (HTTPS, scheduler, akun owner
+pertama lewat `crab:init-tambak`): lihat [`deploy/README.md`](deploy/README.md).
 
 ---
 
@@ -254,7 +254,7 @@ Edit kode tidak tersinkron otomatis: build ulang dengan `up -d --build`. Belum a
 | `app/Config/Crab.php` | `evidenceMaxBytes` (batas foto, 2 MB), `archiveDriver` (arsip foto, `log`), `pushDriver` (push HP, `log`) |
 
 Untuk produksi: `CI_ENVIRONMENT = production`, `app.baseURL` https, `cookie.secure = true`, dan `app.proxyIPs` untuk
-nginx (lihat komentar di `.env.example`). Compose produksi, nginx, dan CSP menyusul di plan deploy.
+nginx (lihat komentar di `.env.example`). Di VPS semuanya diisi `deploy/install.sh`.
 
 ---
 

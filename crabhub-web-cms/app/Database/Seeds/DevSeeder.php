@@ -399,20 +399,21 @@ class DevSeeder extends Seeder
         }
     }
 
-    /** SOP default (PRD §8, F-20): foto wajib hanya filter, cleaning, kasih pakan. */
+    /** SOP default (PRD §8, F-20): foto wajib hanya filter, cleaning, kasih pakan. Dipakai juga crab:init-tambak. */
+    public const TASK_TEMPLATES = [
+        ['FILTER', 'Mengganti filter', 'FILTER', 'DAILY', '06:00', true, 'PER_RACK', null],
+        ['CLEANING', 'Membersihkan box & saluran', 'CLEANING', 'DAILY', '06:30', true, 'PER_RACK', null],
+        ['MORT_CHECK', 'Cek kepiting mati', 'MORTALITY_CHECK', 'DAILY', '07:00', false, 'PER_RACK', null],
+        ['FEED_PREP', 'Menyiapkan pakan', 'FEED_PREP', 'DAILY', '05:45', false, 'CHECKLIST', ['Timbang pakan', 'Potong rucah', 'Campur vitamin']],
+        ['FEEDING', 'Kasih pakan', 'FEEDING', 'DAILY', '06:15', true, 'PER_RACK', null],
+        ['WATER_CHECK', 'Cek kualitas air', 'WATER_CHECK', 'WEEKLY', '06:40', false, 'PER_RACK', null],
+        ['CLOSING', 'Penutupan harian', 'CLOSING', 'DAILY', '17:00', false, 'CHECKLIST', ['Pompa menyala', 'Gudang terkunci']],
+    ];
+
     private function taskTemplates(): void
     {
-        $t = [
-            ['FILTER', 'Mengganti filter', 'FILTER', 'DAILY', '06:00', true, 'PER_RACK', null],
-            ['CLEANING', 'Membersihkan box & saluran', 'CLEANING', 'DAILY', '06:30', true, 'PER_RACK', null],
-            ['MORT_CHECK', 'Cek kepiting mati', 'MORTALITY_CHECK', 'DAILY', '07:00', false, 'PER_RACK', null],
-            ['FEED_PREP', 'Menyiapkan pakan', 'FEED_PREP', 'DAILY', '05:45', false, 'CHECKLIST', ['Timbang pakan', 'Potong rucah', 'Campur vitamin']],
-            ['FEEDING', 'Kasih pakan', 'FEEDING', 'DAILY', '06:15', true, 'PER_RACK', null],
-            ['WATER_CHECK', 'Cek kualitas air', 'WATER_CHECK', 'WEEKLY', '06:40', false, 'PER_RACK', null],
-            ['CLOSING', 'Penutupan harian', 'CLOSING', 'DAILY', '17:00', false, 'CHECKLIST', ['Pompa menyala', 'Gudang terkunci']],
-        ];
         $rows = [];
-        foreach ($t as [$code, $title, $cat, $freq, $time, $photo, $scope, $list]) {
+        foreach (self::TASK_TEMPLATES as [$code, $title, $cat, $freq, $time, $photo, $scope, $list]) {
             $rows[] = $this->tenant([
                 'template_code' => $code, 'title' => $title, 'category' => $cat, 'frequency' => $freq, 'due_time' => $time,
                 'requires_photo' => $photo, 'subtask_scope' => $scope, 'checklist_items' => $list === null ? null : json_encode($list),
