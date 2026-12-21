@@ -11,7 +11,9 @@ WORKDIR /var/www/html
 # Produksi (docker-compose.prod.yml, target prod): tanpa paket dev, kode tidak berubah setelah build.
 FROM base AS prod
 RUN printf 'opcache.validate_timestamps=0\nopcache.memory_consumption=128\nexpose_php=Off\n' > /usr/local/etc/php/conf.d/zz-prod.ini \
- && sed -ri 's!^ServerTokens .*!ServerTokens Prod!; s!^ServerSignature .*!ServerSignature Off!' /etc/apache2/conf-available/security.conf
+ && sed -ri 's!^ServerTokens .*!ServerTokens Prod!; s!^ServerSignature .*!ServerSignature Off!' /etc/apache2/conf-available/security.conf \
+ && a2enmod headers \
+ && printf 'Header always set X-Content-Type-Options nosniff\nHeader always set X-Frame-Options SAMEORIGIN\nHeader always set Referrer-Policy strict-origin-when-cross-origin\n' >> /etc/apache2/conf-available/security.conf
 COPY composer.json composer.lock ./
 RUN composer install --no-interaction --no-scripts --no-autoloader --no-dev
 COPY . .

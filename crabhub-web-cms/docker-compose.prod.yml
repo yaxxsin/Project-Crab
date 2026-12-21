@@ -1,6 +1,6 @@
-# Produksi (LLD §4.1). Laptop: HTTP saja; VPS: NGINX_MODE=https + DOMAIN (deploy/README.md). Jalankan:
+# Produksi (LLD §4.1), HTTP tanpa reverse proxy: Apache di service app dibuka langsung (deploy/README.md). Jalankan:
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
-# .env.prod tidak di-commit (contoh kunci: .env.example). Hanya nginx yang membuka port; db & app internal.
+# .env.prod tidak di-commit (contoh kunci: .env.example). Hanya app yang membuka port; db internal.
 name: crabhub-prod
 
 x-logging: &logging
@@ -17,20 +17,9 @@ x-app: &app
   logging: *logging
 
 services:
-  nginx:
-    image: nginx:1.27-alpine
-    ports: ["${HTTP_PUBLISH:-80}:80", "${HTTPS_PUBLISH:-127.0.0.1:8443}:443"]
-    environment: { DOMAIN: "${DOMAIN:-localhost}" }
-    volumes:
-      - ./docker/nginx/${NGINX_MODE:-http}.conf.template:/etc/nginx/templates/default.conf.template:ro
-      - ${LETSENCRYPT_DIR:-./docker/nginx}:/etc/letsencrypt:ro # VPS: /etc/letsencrypt (certbot di host)
-    depends_on:
-      app: { condition: service_healthy }
-    restart: unless-stopped
-    logging: *logging
-
   app:
     <<: *app
+    ports: ["${HTTP_PUBLISH:-80}:80"]
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:

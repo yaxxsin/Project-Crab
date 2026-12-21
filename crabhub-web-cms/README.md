@@ -223,9 +223,10 @@ Selalu pakai `-u www-data` untuk `spark` dan `phpunit`: berkas log/cache yang di
 
 ## Produksi (Docker, uji lokal)
 
-`docker-compose.prod.yml` (LLD §4.1, saat ini tanpa HTTPS) berjalan sebagai project `crabhub-prod`, terpisah dari dev:
-nginx di `HTTP_PUBLISH` (lokal `127.0.0.1:8088`), `app` image target `prod` (tanpa paket dev, opcache tanpa cek timestamp),
-`migrate` sekali jalan (`spark migrate --all` + `FoundationSeeder`), `db` tanpa port host. Header keamanan dan CSP aktif.
+`docker-compose.prod.yml` (LLD §4.1, HTTP tanpa nginx) berjalan sebagai project `crabhub-prod`, terpisah dari dev:
+`app` di `HTTP_PUBLISH` (lokal `127.0.0.1:8088`) dengan image target `prod` (tanpa paket dev, opcache tanpa cek timestamp),
+`migrate` sekali jalan (`spark migrate --all` + `FoundationSeeder`), `scheduler` (`crab:*`), `db` tanpa port host.
+Header keamanan (Apache) dan CSP aktif; foto bukti di volume `uploads`.
 
 ```powershell
 Copy-Item .env.example .env.prod   # lalu isi bagian "Produksi" di kepala file, password DB & encryption.key baru
@@ -238,8 +239,8 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 | Data contoh (lokal saja) | `docker compose -f docker-compose.prod.yml --env-file .env.prod exec -u www-data -e CI_ENVIRONMENT=development app php spark db:seed 'App\Database\Seeds\DevSeeder'` (DevSeeder menolak mode production) |
 | Matikan | `docker compose -f docker-compose.prod.yml --env-file .env.prod down` |
 
-Edit kode tidak tersinkron otomatis: build ulang dengan `up -d --build`. Deploy ke VPS (HTTPS, scheduler, akun owner
-pertama lewat `crab:init-tambak`): lihat [`deploy/README.md`](deploy/README.md).
+Edit kode tidak tersinkron otomatis: build ulang dengan `up -d --build`. Deploy ke VPS (akun owner pertama lewat
+`crab:init-tambak`): lihat [`deploy/README.md`](deploy/README.md).
 
 ---
 
@@ -253,8 +254,8 @@ pertama lewat `crab:init-tambak`): lihat [`deploy/README.md`](deploy/README.md).
 | `app/Config/Routes.php` | semua rute; grup `auth` + `menu` untuk halaman setelah login; grup `api/mobile/crab` dengan filter `api` |
 | `app/Config/Crab.php` | `evidenceMaxBytes` (batas foto, 2 MB), `archiveDriver` (arsip foto, `log`), `pushDriver` (push HP, `log`) |
 
-Untuk produksi: `CI_ENVIRONMENT = production`, `app.baseURL` https, `cookie.secure = true`, dan `app.proxyIPs` untuk
-nginx (lihat komentar di `.env.example`). Di VPS semuanya diisi `deploy/install.sh`.
+Untuk produksi: `CI_ENVIRONMENT = production`, `app.baseURL`, dan `app.CSPEnabled` (lihat komentar di `.env.example`).
+Di VPS semuanya diisi `deploy/install.sh`.
 
 ---
 
